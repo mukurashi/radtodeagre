@@ -1,0 +1,3317 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#04070d">
+<meta name="description" content="弧度法と度数法の変換を、アーケードのテンポで身につけるトレーニングゲーム。">
+<title>RADIAN RUSH</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2304070d'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%231fe0ff' stroke-width='3'/%3E%3Cpath d='M54 32A22 22 0 0 0 44 13.5' fill='none' stroke='%23ff7a18' stroke-width='6'/%3E%3C/svg%3E">
+<style>
+/* css/base.css */
+/* RADIAN RUSH — base.css : tokens, reset, typography, panels, buttons, form controls
+ * Colour code used everywhere:  orange = degrees (°)   cyan = radians (π)
+ */
+:root {
+  --void: #04070d;
+  --panel: rgba(10, 16, 30, .72);
+  --panel-solid: #0a101e;
+  --ink: #e8eef8;
+  --mute: #8c9bb2;
+  --dim: #5f6e84;
+  --line: rgba(140, 170, 210, .16);
+  --line-strong: rgba(140, 170, 210, .34);
+  --ember: #ff7a18;
+  --ember-hi: #ffa05a;
+  --ember-glow: rgba(255, 122, 24, .45);
+  --cyan: #1fe0ff;
+  --cyan-glow: rgba(31, 224, 255, .38);
+  --ok: #2ff0c0;
+  --ng: #ff4257;
+  --font-ui: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo UI", "Noto Sans JP", system-ui, sans-serif;
+  --font-display: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif;
+  --font-num: "Bahnschrift", "DIN Alternate", "SF Mono", "Cascadia Mono", "Roboto Mono", ui-monospace, Consolas, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background:
+    radial-gradient(1100px 560px at 88% -8%, rgba(255, 122, 24, .11), transparent 62%),
+    radial-gradient(900px 600px at -8% 108%, rgba(31, 224, 255, .08), transparent 60%),
+    var(--void);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-tap-highlight-color: transparent;
+}
+/* fine scanlines — static, very low contrast */
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 90;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .016) 0 1px, transparent 1px 3px);
+}
+h1, h2, h3, p, dl, dd, ul, ol, fieldset { margin: 0; padding: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { color: var(--mute); }
+::selection { background: var(--ember); color: #1a0c00; }
+
+.app { position: relative; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
+.bg-grid {
+  position: fixed; inset: 0; pointer-events: none;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 52px 52px;
+  opacity: .32;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 38%, #000 18%, transparent 74%);
+  mask-image: radial-gradient(ellipse at 50% 38%, #000 18%, transparent 74%);
+}
+
+/* unit colour coding for math text */
+.pi { color: var(--cyan); }
+.dg { color: var(--ember); }
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.04; margin: 0 .05em; }
+.frac .num { font-size: .66em; padding: 0 .14em .05em; border-bottom: .06em solid currentColor; }
+.frac .den { font-size: .66em; padding: .05em .14em 0; }
+.num, .den { font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------- panels */
+.panel {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 16px 18px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.panel > h3 { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+.panel.hot { border-color: var(--line-strong); }
+.panel.hot::before, .panel.hot::after {
+  content: ""; position: absolute; width: 16px; height: 16px; pointer-events: none;
+  border: 2px solid var(--ember);
+}
+.panel.hot::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+.panel.hot::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
+
+/* ------------------------------------------------------------ buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px; padding: 10px 20px;
+  font-family: var(--font-display); font-weight: 700; font-size: 16px; letter-spacing: .05em;
+  color: var(--ink);
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  transition: border-color .15s, box-shadow .15s, background .15s, transform .05s;
+}
+.btn:hover { border-color: var(--ember); background: rgba(255, 122, 24, .1); box-shadow: 0 0 0 1px var(--ember), 0 0 20px var(--ember-glow); }
+.btn:active { transform: translateY(1px); box-shadow: inset 0 0 18px var(--ember-glow), 0 0 6px var(--ember-glow); }
+.btn:focus-visible, .chip:focus-visible, .mode:focus-visible, .choice:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.btn:disabled { opacity: .45; pointer-events: none; }
+.btn.primary { color: #1a0c00; background: linear-gradient(180deg, #ff9442, #ff6a00); border-color: #ffb783; }
+.btn.primary:hover { background: linear-gradient(180deg, #ffa55f, #ff7a18); box-shadow: 0 0 0 1px #ffb783, 0 0 26px var(--ember-glow); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--mute); }
+.btn.ghost:hover { color: var(--ink); border-color: var(--line-strong); box-shadow: none; background: rgba(255, 255, 255, .05); }
+.btn.danger { color: var(--ng); border-color: rgba(255, 66, 87, .55); }
+.btn.danger:hover { border-color: var(--ng); background: rgba(255, 66, 87, .12); box-shadow: 0 0 0 1px var(--ng), 0 0 20px rgba(255, 66, 87, .4); }
+.btn.big { min-height: 58px; padding: 12px 56px; font-size: 22px; letter-spacing: .12em; }
+.btn.small { min-height: 38px; padding: 6px 12px; font-size: 14px; }
+
+.chip {
+  min-height: 42px; padding: 8px 16px;
+  font-family: var(--font-display); font-weight: 700; letter-spacing: .04em;
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.chip:hover { border-color: var(--ember-hi); }
+.chip[aria-pressed="true"] { border-color: var(--ember); background: rgba(255, 122, 24, .16); color: #fff; box-shadow: 0 0 0 1px var(--ember), 0 0 16px var(--ember-glow); }
+
+/* ----------------------------------------------------- form controls */
+.check { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--ember); }
+.switch { position: relative; display: inline-block; width: 54px; height: 30px; flex: none; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.switch i { position: absolute; inset: 0; background: rgba(255, 255, 255, .1); border: 1px solid var(--line-strong); border-radius: 2px; transition: background .15s; }
+.switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; background: var(--mute); border-radius: 1px; transition: transform .15s, background .15s; }
+.switch input:checked + i { background: rgba(255, 122, 24, .3); border-color: var(--ember); }
+.switch input:checked + i::after { transform: translateX(24px); background: var(--ember); }
+.switch input:focus-visible + i { outline: 2px solid var(--cyan); outline-offset: 2px; }
+select {
+  min-height: 42px; padding: 6px 12px; color: var(--ink); background: #0b1322;
+  border: 1px solid var(--line-strong); border-radius: 2px; font-family: var(--font-display); font-weight: 700;
+}
+select:focus-visible, input[type="range"]:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+input[type="range"] { accent-color: var(--ember); width: min(240px, 50vw); }
+</style>
+<style>
+/* css/screens.css */
+/* RADIAN RUSH — screens.css : layout of every screen */
+.screen {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; gap: 16px;
+  max-width: 980px; min-height: 100vh; min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(30px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.screen.wide { max-width: 1120px; }
+.screen:focus, .screen:focus-visible { outline: none; }   /* programmatic focus after a screen change must not draw a ring */
+.bar { display: flex; align-items: center; gap: 14px; }
+.bar h2 { font-family: var(--font-display); font-size: 28px; font-weight: 800; letter-spacing: .08em; }
+.lead { color: var(--mute); max-width: 62ch; }
+.hint { min-height: 1.5em; margin-top: 8px; font-size: 13px; color: var(--dim); }
+.keys { text-align: center; font-size: 12.5px; color: var(--dim); }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.actions.left { justify-content: flex-start; margin-top: 12px; }
+
+/* ------------------------------------------------------------- menu */
+.reticle { position: absolute; z-index: 0; top: -64px; right: -70px; width: min(500px, 98vw); opacity: .2; pointer-events: none; }
+.ret-ring { fill: none; stroke: var(--cyan); stroke-width: 1; }
+.ret-ring.faint { opacity: .5; }
+.ret-tick { fill: none; stroke: var(--cyan); stroke-width: 10; opacity: .75; }
+.ret-tick.major { stroke-width: 20; opacity: 1; }
+.ret-label text { fill: var(--cyan); font: 600 15px var(--font-display); }
+.ret-needle line { stroke: var(--ember); stroke-width: 2; }
+.ret-needle circle { fill: var(--ember); }
+.brand, .player, .modes, .subnav, .keys { position: relative; z-index: 1; }
+.brand { display: flex; align-items: center; gap: 16px; padding-top: 8px; }
+.emblem { width: 68px; height: 68px; flex: none; filter: drop-shadow(0 0 10px var(--cyan-glow)); }
+.em-ring { fill: none; stroke: var(--cyan); stroke-width: 2.5; }
+.em-r { stroke: var(--mute); stroke-width: 1.5; }
+.em-arc { fill: none; stroke: var(--ember); stroke-width: 6; }
+.em-dot { fill: var(--ink); }
+.wordmark { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: clamp(40px, 9vw, 68px); line-height: 1; letter-spacing: .05em; }
+.wordmark::after { content: ""; display: block; width: 46%; height: 3px; margin-top: 8px; background: linear-gradient(90deg, var(--ember), transparent); }
+.tagline { margin-top: 6px; color: var(--mute); font-size: 14px; }
+
+.player { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px 22px; }
+.lv-k { display: block; font-size: 12px; letter-spacing: .16em; color: var(--mute); }
+.lv-v { font-family: var(--font-num); font-weight: 700; font-size: 58px; line-height: 1; color: var(--ember); text-shadow: 0 0 24px var(--ember-glow); }
+.player-title { font-family: var(--font-display); font-weight: 800; letter-spacing: .12em; }
+.xpbar { height: 8px; margin: 8px 0 6px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.xpbar i { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--ember), var(--ember-hi)); box-shadow: 0 0 12px var(--ember-glow); transition: width .6s ease-out; }
+.xpbar.big { height: 12px; grid-column: 1 / -1; }
+.xp-line { font-family: var(--font-num); font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.kpis { display: flex; gap: 22px; }
+.kpis dt, .res-grid dt, .kpi dt { font-size: 12px; color: var(--mute); }
+.kpis dd { font-family: var(--font-num); font-weight: 700; font-size: 24px; font-variant-numeric: tabular-nums; }
+
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mode {
+  position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name best" "desc desc"; gap: 4px 12px;
+  padding: 18px 18px 16px 24px; text-align: left; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: 2px;
+  transition: border-color .15s, box-shadow .15s, background .15s, transform .05s;
+}
+.mode::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--ember); box-shadow: 0 0 14px var(--ember-glow); }
+.mode:hover { border-color: var(--ember); background: rgba(255, 122, 24, .09); box-shadow: 0 0 0 1px var(--ember), 0 0 26px var(--ember-glow); }
+.mode:active { transform: translateY(1px); box-shadow: inset 0 0 22px var(--ember-glow); }
+.mode-name { grid-area: name; font-family: var(--font-display); font-weight: 800; font-size: 26px; letter-spacing: .06em; }
+.mode-best { grid-area: best; align-self: center; font-family: var(--font-num); font-size: 13px; color: var(--cyan); }
+.mode-desc { grid-area: desc; font-size: 13.5px; color: var(--mute); }
+.subnav { display: flex; gap: 12px; }
+.subnav .btn { flex: 1; }
+
+/* ------------------------------------------------------------ setup */
+.setup-panel .group { border: 0; margin-bottom: 20px; min-width: 0; }
+.setup-panel .group:last-child { margin-bottom: 0; }
+.setup-panel legend { padding: 0; margin-bottom: 8px; font-size: 13px; color: var(--mute); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.best-line { text-align: center; color: var(--cyan); font-family: var(--font-num); font-size: 14px; min-height: 1.5em; }
+
+/* ------------------------------------------------------------- game */
+.hud { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hud-title { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 800; letter-spacing: .08em; font-size: 18px; }
+.lvl-tag { padding: 1px 9px; font-size: 12px; color: var(--ember); border: 1px solid var(--ember); }
+.gauges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.gauge { padding: 7px 12px 6px; background: var(--panel); border: 1px solid var(--line); min-width: 0; }
+.gk { display: block; font-size: 11px; letter-spacing: .12em; color: var(--mute); }
+.gv { display: block; font-family: var(--font-num); font-weight: 700; font-size: clamp(20px, 5.4vw, 30px); line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gauge.hot .gv { color: var(--ember); }
+.gauge.low .gv { color: var(--ng); }
+.timebar { height: 6px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.timebar i { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--ember)); transform-origin: left center; transform: scaleX(var(--p, 1)); }
+.timebar.low i { background: var(--ng); }
+.timebar.off { visibility: hidden; }
+
+.qcard { display: flex; align-items: center; gap: 20px; min-height: 210px; padding: 20px 22px; transition: border-color .12s, box-shadow .12s; }
+.qcard.is-correct { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok), 0 0 30px var(--cyan-glow); }
+.qcard.is-wrong { border-color: var(--ng); box-shadow: 0 0 0 1px var(--ng), 0 0 30px rgba(255, 66, 87, .38); }
+.qdial { flex: 0 0 112px; }
+.qdial:empty { display: none; }
+.qdial svg { width: 112px; height: 112px; display: block; }
+.dial-ring { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+.dial-axis { stroke: var(--line-strong); stroke-width: 1; }
+.dial-arc { fill: none; stroke: var(--ember); stroke-width: 7; }
+.dial-turn { fill: none; stroke: rgba(255, 122, 24, .4); stroke-width: 2; }
+.dial-hand { stroke: var(--cyan); stroke-width: 2.5; }
+.dial-dot { fill: var(--ink); }
+.qbody { flex: 1; min-width: 0; text-align: center; }
+.qtags { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 6px; }
+.tag { padding: 1px 10px; font-size: 12.5px; color: var(--mute); border: 1px solid var(--line-strong); }
+.tag.note { color: var(--cyan); border-color: rgba(31, 224, 255, .4); }
+.qprompt { font-family: var(--font-display); font-weight: 700; font-size: clamp(62px, 15vw, 136px); line-height: 1.08; letter-spacing: .01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.qprompt.long { font-size: clamp(30px, 7.5vw, 68px); white-space: normal; }
+.qtask { margin-top: 4px; color: var(--mute); font-size: 15px; }
+
+.answer { display: flex; flex-direction: column; gap: 12px; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.choice {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  min-height: 80px; padding: 10px 14px 10px 40px;
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 5.6vw, 40px);
+  color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 2px;
+  transition: border-color .12s, box-shadow .12s, background .12s, opacity .12s, transform .05s;
+}
+.choice .ck { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: grid; place-items: center; font: 700 13px var(--font-num); color: var(--mute); border: 1px solid var(--line-strong); }
+.choice:hover:not(:disabled) { border-color: var(--ember); background: rgba(255, 122, 24, .1); box-shadow: 0 0 0 1px var(--ember), 0 0 22px var(--ember-glow); }
+.choice:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 0 20px var(--ember-glow); }
+.choice:disabled { cursor: default; }
+.choice.is-correct { border-color: var(--ok); background: rgba(47, 240, 192, .13); box-shadow: 0 0 0 1px var(--ok), 0 0 24px var(--cyan-glow); }
+.choice.is-wrong { border-color: var(--ng); background: rgba(255, 66, 87, .14); box-shadow: 0 0 0 1px var(--ng); }
+.choice.is-dim { opacity: .4; }
+
+.entry { display: flex; align-items: stretch; gap: 10px; }
+.entry input[type="text"] {
+  flex: 1; min-width: 0; padding: 10px 12px; text-align: center;
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 6vw, 40px);
+  color: var(--ink); background: rgba(0, 0, 0, .38); border: 1px solid var(--line-strong); border-radius: 2px; caret-color: var(--ember);
+}
+.entry input[type="text"]:focus { outline: none; border-color: var(--ember); box-shadow: 0 0 0 1px var(--ember), 0 0 20px var(--ember-glow); }
+.entry input::placeholder { color: var(--dim); font-weight: 400; font-size: .6em; }
+.key-pi { min-width: 62px; font-size: 28px; color: var(--cyan); }
+.entry-fraction { justify-content: center; align-items: center; }
+.fraction-input { display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(280px, 58vw); }
+.fraction-input input { width: 100%; flex: none; }
+.fbar { width: 100%; height: 4px; background: var(--ink); }
+.entry-side { display: flex; flex-direction: column; gap: 8px; }
+.keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.keypad .btn { min-height: 54px; font-size: 22px; padding: 6px; }
+.keypad .btn.k-pi { color: var(--cyan); }
+.entry-msg { min-height: 1.5em; margin: 0; text-align: center; font-size: 14px; color: var(--ng); }
+
+.feedback { padding: 14px 18px 16px; background: var(--panel); border: 1px solid var(--line-strong); border-left-width: 5px; }
+.feedback.ok { border-left-color: var(--ok); }
+.feedback.ng { border-left-color: var(--ng); }
+.fb-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; }
+.fb-verdict { font-family: var(--font-display); font-weight: 800; font-size: 28px; letter-spacing: .08em; }
+.feedback.ok .fb-verdict { color: var(--ok); }
+.feedback.ng .fb-verdict { color: var(--ng); }
+.fb-bonus { font-family: var(--font-num); font-size: 14px; color: var(--ember); }
+.fb-answer { margin-top: 2px; color: var(--mute); }
+.fb-answer b { margin: 0 8px; font-family: var(--font-display); font-size: 30px; color: var(--ink); }
+.fb-yours { font-size: 14px; }
+.fb-steps { margin: 8px 0 14px; padding-left: 1.5em; font-size: 14.5px; line-height: 1.75; color: var(--mute); }
+.fb-steps li::marker { color: var(--ember); }
+
+/* ----------------------------------------------------------- result */
+.result-head h2 { font-family: var(--font-display); font-weight: 800; font-size: clamp(34px, 8vw, 56px); letter-spacing: .08em; line-height: 1.1; }
+.result-main { display: grid; grid-template-columns: auto 1fr; gap: 12px 28px; align-items: center; padding: 22px; }
+.rank { font-family: var(--font-display); font-weight: 800; font-size: clamp(96px, 22vw, 168px); line-height: .95; color: var(--ember); text-shadow: 0 0 40px var(--ember-glow); }
+.rank.r-A { color: var(--cyan); text-shadow: 0 0 40px var(--cyan-glow); }
+.rank.r-B { color: var(--ok); text-shadow: none; }
+.rank.r-C { color: var(--ink); text-shadow: none; }
+.rank.r-D, .rank.r-none { color: var(--mute); text-shadow: none; }
+.res-score { display: flex; flex-direction: column; gap: 2px; }
+.res-score-v { font-family: var(--font-num); font-weight: 700; font-size: clamp(42px, 11vw, 76px); line-height: 1.05; font-variant-numeric: tabular-nums; }
+.badge { align-self: flex-start; padding: 2px 12px; font-size: 12px; font-weight: 800; letter-spacing: .12em; color: #1a0c00; background: var(--ember); }
+.res-grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 12px; }
+.res-grid dd { font-family: var(--font-num); font-weight: 700; font-size: 24px; font-variant-numeric: tabular-nums; }
+.miss-list { list-style: none; display: grid; gap: 8px; }
+.miss-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 8px 12px; background: rgba(255, 255, 255, .035); border-left: 3px solid var(--ng); font-family: var(--font-display); font-size: 20px; }
+.miss-list .arrow { color: var(--dim); font: 16px var(--font-num); }
+.miss-list small { flex-basis: 100%; font: 13px var(--font-ui); color: var(--mute); }
+.empty-note { color: var(--mute); font-size: 14px; }
+
+/* ------------------------------------------------------- statistics */
+/* chart-mark colours were run through the dataviz validator against the panel surface #0a101e
+   (the brand cyan/orange are too bright for marks): cyan #0fa9cd · orange #e8640a · red #ff4257 */
+.screen { --chart-a: #0fa9cd; --chart-bad: #ff4257; --chart-surface: #0a101e; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.kpi { padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); }
+.kpi dd { font-family: var(--font-num); font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; }
+.chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.chart-grid .panel { min-width: 0; }
+.chart-grid .panel.wide { grid-column: 1 / -1; }
+.chart-grid svg { display: block; max-width: 100%; height: auto; }
+#chart-wheel svg { margin: 0 auto; }
+.ax text { fill: var(--mute); font: 11px var(--font-num); }
+.ax line { stroke: var(--line); stroke-width: 1; }
+.ax .axtitle { font-family: var(--font-ui); }
+.rowlabel { fill: var(--ink); font: 13px var(--font-ui); }
+.rowval { fill: var(--ink); font: 700 13px var(--font-num); }
+.rowval.dim { fill: var(--dim); font-weight: 400; }
+.endlabel { fill: var(--ink); font: 700 13px var(--font-num); }
+.chart-grid .hit { fill: transparent; pointer-events: all; }
+.bar { fill: var(--chart-a); }
+.mark:hover .bar { filter: brightness(1.18); }
+.line { fill: none; stroke: var(--chart-a); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.area { fill: var(--chart-a); opacity: .1; }
+.dot { fill: var(--chart-a); stroke: var(--chart-surface); stroke-width: 2; }
+.xhair { stroke: var(--line-strong); stroke-width: 1; opacity: 0; pointer-events: none; }
+.pt:hover .xhair { opacity: 1; }
+.pt:hover .dot { fill: #3fc4e8; }
+.col-ok { fill: var(--chart-a); }
+.col-ng { fill: var(--chart-bad); }
+.mark:hover .col-ok, .mark:hover .col-ng { filter: brightness(1.18); }
+.wedge { stroke: none; }
+.wedge.none { fill: none; stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 2 3; }
+.wedge:hover { stroke: var(--ink); stroke-width: 1.5; }
+.legend { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 6px; font-size: 12px; color: var(--mute); }
+.legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.legend .sw + span { margin-right: 8px; }
+.legend .sw.ok { background: var(--chart-a); }
+.legend .sw.ng { background: var(--chart-bad); }
+.legend .sw.none { border: 1px dashed var(--line-strong); margin-left: 10px; }
+.legend .grad { display: inline-block; width: 84px; height: 10px; border-radius: 2px; background: linear-gradient(90deg, rgb(36, 48, 73), rgb(255, 66, 87)); }
+.wheel-legend { justify-content: center; margin: 4px 0 0; }
+.chart-note { margin-top: 6px; font-size: 13px; color: var(--mute); text-align: center; }
+.chart-tip { position: fixed; z-index: 95; pointer-events: none; max-width: 270px; padding: 6px 10px; background: var(--panel-solid); border: 1px solid var(--line-strong); box-shadow: 0 8px 24px rgba(0, 0, 0, .55); font-size: 12px; line-height: 1.45; }
+.chart-tip .tip-v { font: 700 16px/1.3 var(--font-num); color: var(--ink); }
+.chart-tip .tip-l { color: var(--mute); }
+.weak-list { list-style: none; display: grid; gap: 8px; margin-top: 8px; }
+.weak-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 6px 10px; background: rgba(255, 255, 255, .035); }
+.weak-list b { font-family: var(--font-display); font-size: 20px; }
+.insight { color: var(--ink); }
+
+/* --------------------------------------------------------- settings */
+.settings-list .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.settings-list .row.stack { flex-direction: column; align-items: flex-start; }
+.settings-list .row.danger { border-bottom: 0; }
+.settings-list small { display: block; margin-top: 2px; font-size: 12px; color: var(--dim); }
+.settings-list > .hint { margin: -6px 0 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+
+/* ---------------------------------------------------------- overlays */
+.dialog-backdrop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgba(2, 4, 8, .74); }
+.dialog { width: min(460px, 100%); background: var(--panel-solid); }
+.dialog h3 { font-family: var(--font-display); font-size: 22px; letter-spacing: .06em; }
+.dialog p { margin: 8px 0 18px; color: var(--mute); }
+.dlg-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.toast { position: fixed; z-index: 85; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 10px 18px; background: var(--panel-solid); border: 1px solid var(--ember); box-shadow: 0 0 20px var(--ember-glow); font-size: 14px; max-width: 92vw; }
+
+/* ------------------------------------------------------- responsive */
+@media (max-width: 720px) {
+  .reticle { right: -120px; top: -90px; opacity: .14; }
+  .ret-needle, .ret-label { display: none; }
+  .modes, .chart-grid { grid-template-columns: 1fr; }
+  .player { grid-template-columns: auto 1fr; }
+  .kpis { grid-column: 1 / -1; justify-content: space-between; gap: 10px; }
+  .result-main { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+  .res-score { align-items: center; }
+  .badge { align-self: center; }
+  .qcard { flex-direction: column; gap: 6px; min-height: 0; padding: 14px 12px 16px; }
+  .qdial, .qdial svg { flex-basis: auto; width: 76px; height: 76px; }
+  .choice { min-height: 72px; padding-left: 36px; }
+  .entry { flex-wrap: wrap; }
+  .entry-number input { flex-basis: 100%; }
+  .entry-number .btn { flex: 1; }
+  .btn.big { padding: 12px 40px; }
+}
+@media (max-width: 380px) {
+  .gauges { gap: 6px; }
+  .gauge { padding: 6px 8px; }
+  .choice .ck { display: none; }
+  .choice { padding-left: 14px; }
+}
+@media (max-height: 640px) and (orientation: landscape) {
+  .qcard { min-height: 0; padding: 10px 16px; }
+  .qprompt { font-size: clamp(46px, 12vh, 84px); }
+  .qdial, .qdial svg { width: 64px; height: 64px; flex-basis: 64px; }
+}
+
+/* ------------------------------------------------ touch / narrow polish */
+.hud .btn, .hud-title { white-space: nowrap; }
+.hud-title { min-width: 0; }
+.toast { pointer-events: none; }
+.kp-on .entry-number .key-pi, .kp-on .entry-number .btn.primary, .kp-on .entry-side { display: none; }   /* the on-screen keypad has π and 回答 */
+@media (pointer: coarse), (max-width: 720px) { .kbd-hint, .screen > .keys { display: none; } }                             /* keyboard hints are noise on touch devices */
+@media (max-width: 480px) {
+  .hud { gap: 6px; }
+  .hud-title { font-size: 15px; gap: 6px; letter-spacing: .04em; }
+  .hud .btn.small { padding: 6px 8px; font-size: 13px; }
+}
+</style>
+<style>
+/* css/fx.css */
+/* RADIAN RUSH — fx.css : short feedback animations (all disabled by body.anim-off) */
+.flash { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0; }
+.flash.ok { background: radial-gradient(ellipse at 50% 45%, rgba(47, 240, 192, .30), rgba(31, 224, 255, .10) 55%, transparent 78%); animation: flash-ok .38s ease-out; }
+.flash.ng { background: radial-gradient(ellipse at 50% 45%, rgba(255, 66, 87, .34), rgba(255, 66, 87, .08) 60%, transparent 80%); animation: flash-ng .32s ease-out; }
+@keyframes flash-ok { from { opacity: 1; } to { opacity: 0; } }
+@keyframes flash-ng { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+.shake { animation: shake .3s ease-in-out; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 45% { transform: translateX(8px); } 70% { transform: translateX(-5px); } 88% { transform: translateX(3px); } }
+
+.gv.pop { animation: pop .32s ease-out; }
+@keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(1.22); color: var(--ember-hi); } 100% { transform: scale(1); } }
+
+.floaters { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; }
+.floater { position: absolute; transform: translate(-50%, 0); font-family: var(--font-num); font-weight: 800; font-size: 30px; color: var(--ok); text-shadow: 0 0 14px var(--cyan-glow); white-space: nowrap; animation: float-up .95s ease-out forwards; }
+.floater.combo { color: var(--ember); font-size: 22px; text-shadow: 0 0 14px var(--ember-glow); animation-delay: .06s; }
+.floater.time { color: var(--cyan); font-size: 18px; animation-delay: .12s; }
+@keyframes float-up { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.8); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 100% { opacity: 0; transform: translate(-50%, -70px) scale(1); } }
+
+.gauge.low .gv { animation: blink .7s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .45; } }
+
+.dial-arc.sweep { stroke-dasharray: 100; animation: sweep .5s ease-out both; }
+@keyframes sweep { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.dial-hand.sweep-hand { animation: hand .5s ease-out both; transform-origin: 50px 50px; }
+@keyframes hand { from { transform: rotate(var(--from, 0deg)); } to { transform: rotate(0deg); } }
+
+.ret-needle { animation: spin 90s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.rank.stamp { animation: stamp .45s cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes stamp { from { opacity: 0; transform: scale(1.7); } to { opacity: 1; transform: scale(1); } }
+
+/* ---- level up: whole-screen, short, never blocks input ---- */
+.overlay { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; pointer-events: none; text-align: center;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 122, 24, .30), rgba(2, 4, 8, .82) 72%); }
+.overlay:not([hidden]) { animation: lu-bg 1.9s ease-out both; }
+@keyframes lu-bg { 0% { opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.lu-inner { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.overlay:not([hidden]) .lu-inner { animation: lu-in .55s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes lu-in { from { transform: scale(.55); } to { transform: scale(1); } }
+.lu-title { font-family: var(--font-display); font-weight: 800; font-size: clamp(28px, 7vw, 54px); letter-spacing: .34em; padding-left: .34em; color: var(--cyan); text-shadow: 0 0 24px var(--cyan-glow); }
+.lu-level { font-family: var(--font-display); font-weight: 800; font-size: clamp(140px, 38vw, 320px); line-height: .92; color: var(--ember); text-shadow: 0 0 60px var(--ember-glow); font-variant-numeric: tabular-nums; }
+.lu-rank { font-family: var(--font-display); font-weight: 700; font-size: clamp(18px, 4vw, 28px); letter-spacing: .24em; color: var(--ink); }
+.lu-xp { margin-top: 8px; font-family: var(--font-num); font-size: clamp(18px, 4vw, 26px); color: var(--ember-hi); }
+
+/* ---- in-app animation switch ---- */
+body.anim-off *, body.anim-off *::before, body.anim-off *::after { animation: none !important; transition: none !important; }
+body.anim-off .flash { display: none; }
+body.anim-off .overlay:not([hidden]) { background: rgba(2, 4, 8, .86); }
+</style>
+</head>
+<body class="anim-on">
+<noscript><p style="padding:24px;color:#fff">RADIAN RUSH の実行には JavaScript が必要です。</p></noscript>
+<div id="app" class="app">
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="flash" id="flash" aria-hidden="true"></div>
+
+  <!-- ============================== MAIN MENU ============================== -->
+  <main id="screen-menu" class="screen" data-screen="menu" aria-labelledby="logo-title">
+    <svg class="reticle" viewBox="-220 -220 440 440" aria-hidden="true">
+      <circle r="190" class="ret-ring"/>
+      <circle r="190" class="ret-tick" stroke-dasharray="2 47.74" stroke-dashoffset="1"/>
+      <circle r="190" class="ret-tick major" stroke-dasharray="4 294.45" stroke-dashoffset="2"/>
+      <circle r="120" class="ret-ring faint"/>
+      <g class="ret-label"><text x="200" y="5">0</text><text x="0" y="-198" text-anchor="middle">π/2</text><text x="-200" y="5" text-anchor="end">π</text><text x="0" y="212" text-anchor="middle">3π/2</text></g>
+      <g class="ret-needle"><line x1="0" y1="0" x2="190" y2="0"/><circle cx="190" cy="0" r="5"/></g>
+    </svg>
+
+    <header class="brand">
+      <svg class="emblem" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="26" class="em-ring"/>
+        <line x1="32" y1="32" x2="58" y2="32" class="em-r"/>
+        <line x1="32" y1="32" x2="46.05" y2="10.12" class="em-r"/>
+        <path d="M58 32A26 26 0 0 0 46.05 10.12" class="em-arc"/>
+        <circle cx="32" cy="32" r="2.4" class="em-dot"/>
+      </svg>
+      <div>
+        <h1 id="logo-title" class="wordmark">RADIAN RUSH</h1>
+        <p class="tagline">弧度法と度数法の変換トレーニング</p>
+      </div>
+    </header>
+
+    <section class="player panel" aria-label="プレイヤー情報">
+      <div class="lv"><span class="lv-k">LV</span><span class="lv-v" id="menu-level">1</span></div>
+      <div class="player-main">
+        <div class="player-title" id="menu-title">ROOKIE</div>
+        <div class="xpbar" role="progressbar" aria-label="次のレベルまでの経験値" id="menu-xpbar"><i id="menu-xpfill"></i></div>
+        <div class="xp-line"><span id="menu-xp-into">0</span> / <span id="menu-xp-need">500</span> XP</div>
+      </div>
+      <dl class="kpis">
+        <div><dt>累計XP</dt><dd id="menu-xp">0</dd></div>
+        <div><dt>総正解数</dt><dd id="menu-correct">0</dd></div>
+        <div><dt>最高COMBO</dt><dd id="menu-combo">0</dd></div>
+      </dl>
+    </section>
+
+    <nav class="modes" aria-label="ゲームモード">
+      <button type="button" class="mode" data-mode="timeAttack"><span class="mode-name">TIME ATTACK</span><span class="mode-desc">60秒で最高スコアを狙う。連続正解でCOMBOボーナス。</span><span class="mode-best" id="best-timeAttack"></span></button>
+      <button type="button" class="mode" data-mode="quickBattle"><span class="mode-name">QUICK BATTLE</span><span class="mode-desc">10問勝負。正答率と平均回答時間で評価。</span><span class="mode-best" id="best-quickBattle"></span></button>
+      <button type="button" class="mode" data-mode="training"><span class="mode-name">TRAINING</span><span class="mode-desc">時間制限なし。解説つきでじっくり練習。</span><span class="mode-best" id="best-training"></span></button>
+      <button type="button" class="mode" data-mode="endless"><span class="mode-name">ENDLESS</span><span class="mode-desc">ミスするまで続く。正解数に応じて難易度が上がる。</span><span class="mode-best" id="best-endless"></span></button>
+    </nav>
+    <nav class="subnav" aria-label="その他">
+      <button type="button" class="btn" data-go="stats">STATISTICS</button>
+      <button type="button" class="btn" data-go="settings">SETTINGS</button>
+    </nav>
+    <p class="keys">1–4 選択　Enter 回答　Space 次の問題　Esc メニュー　Tab 入力欄の切り替え</p>
+  </main>
+
+  <!-- ============================== MODE SETUP ============================== -->
+  <main id="screen-setup" class="screen" data-screen="setup" hidden aria-labelledby="setup-title">
+    <header class="bar">
+      <button type="button" class="btn ghost" data-go="menu" id="setup-back">戻る</button>
+      <h2 id="setup-title">TIME ATTACK</h2>
+    </header>
+    <p class="lead" id="setup-desc"></p>
+    <section class="panel setup-panel">
+      <fieldset class="group" id="grp-level" data-group="level">
+        <legend>難易度</legend>
+        <div class="chips">
+          <button type="button" class="chip" data-value="EASY">EASY</button>
+          <button type="button" class="chip" data-value="NORMAL">NORMAL</button>
+          <button type="button" class="chip" data-value="HARD">HARD</button>
+          <button type="button" class="chip" data-value="EXTREME">EXTREME</button>
+          <button type="button" class="chip" data-value="CHAOS">CHAOS</button>
+          <button type="button" class="chip" data-value="MIX">MIX</button>
+        </div>
+        <p class="hint" id="level-hint"></p>
+      </fieldset>
+      <fieldset class="group" id="grp-dir" data-group="dir">
+        <legend>出題方向</legend>
+        <div class="chips">
+          <button type="button" class="chip" data-value="d2r">度数法 → 弧度法</button>
+          <button type="button" class="chip" data-value="r2d">弧度法 → 度数法</button>
+          <button type="button" class="chip" data-value="random">ランダム</button>
+        </div>
+        <p class="hint">ランダムのときは、苦手な方向が多めに出ます。</p>
+      </fieldset>
+      <fieldset class="group" id="grp-format" data-group="format">
+        <legend>回答形式</legend>
+        <div class="chips">
+          <button type="button" class="chip" data-value="choice">4択</button>
+          <button type="button" class="chip" data-value="number">数値入力</button>
+          <button type="button" class="chip" data-value="fraction">分数・π入力</button>
+          <button type="button" class="chip" data-value="mix">ミックス</button>
+        </div>
+      </fieldset>
+      <fieldset class="group" id="grp-training" hidden>
+        <legend>練習オプション</legend>
+        <label class="check"><input type="checkbox" id="opt-requeue" checked><span>ミスした問題を数問後にもう一度出す</span></label>
+        <button type="button" class="btn" id="btn-review">間違えた問題を復習する（<span id="review-count">0</span>問）</button>
+      </fieldset>
+    </section>
+    <div class="actions"><button type="button" class="btn primary big" id="btn-start">START</button></div>
+    <p class="best-line" id="setup-best"></p>
+  </main>
+
+  <!-- ================================ GAME ================================ -->
+  <main id="screen-game" class="screen" data-screen="game" hidden aria-label="ゲーム画面">
+    <header class="hud">
+      <button type="button" class="btn ghost small" id="btn-quit" aria-label="メニューへ戻る（Esc）"><span class="kbd-hint">Esc </span>メニュー</button>
+      <div class="hud-title"><span id="hud-mode">TIME ATTACK</span><span class="lvl-tag" id="hud-level">NORMAL</span></div>
+      <button type="button" class="btn ghost small" id="btn-sound" aria-pressed="true" aria-label="効果音のオンオフ">SE ON</button>
+    </header>
+    <div class="gauges">
+      <div class="gauge"><span class="gk">SCORE</span><span class="gv" id="hud-score">0</span></div>
+      <div class="gauge"><span class="gk">COMBO</span><span class="gv" id="hud-combo">0</span></div>
+      <div class="gauge" id="gauge-time"><span class="gk" id="hud-time-k">TIME</span><span class="gv" id="hud-time">60.0</span></div>
+      <div class="gauge"><span class="gk" id="hud-prog-k">問題</span><span class="gv" id="hud-prog">1</span></div>
+    </div>
+    <div class="timebar" id="timebar" aria-hidden="true"><i id="timebar-fill"></i></div>
+
+    <section class="qcard panel hot" id="qcard" aria-live="polite">
+      <div class="qdial" id="qdial" aria-hidden="true"></div>
+      <div class="qbody">
+        <div class="qtags"><span class="tag" id="q-dir">度数法 → 弧度法</span><span class="tag note" id="q-note" hidden></span></div>
+        <div class="qprompt" id="q-prompt" aria-label="問題"></div>
+        <div class="qtask" id="q-task">弧度法（rad）で表せ</div>
+      </div>
+    </section>
+
+    <section class="answer" id="answer" aria-label="回答欄">
+      <div class="choices" id="choices"></div>
+      <form class="entry entry-number" id="entry-number" autocomplete="off" hidden>
+        <label class="sr-only" for="num-input">回答</label>
+        <input id="num-input" type="text" inputmode="none" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en" placeholder="例 3π/4" maxlength="40">
+        <button type="button" class="btn key-pi" data-insert="π" aria-label="πを入力">π</button>
+        <button type="submit" class="btn primary">回答</button>
+      </form>
+      <form class="entry entry-fraction" id="entry-fraction" autocomplete="off" hidden>
+        <div class="fraction-input">
+          <label class="sr-only" for="frac-num">分子</label>
+          <input id="frac-num" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" lang="en" placeholder="分子" maxlength="20">
+          <span class="fbar" aria-hidden="true"></span>
+          <label class="sr-only" for="frac-den">分母</label>
+          <input id="frac-den" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" lang="en" placeholder="分母" maxlength="20">
+        </div>
+        <div class="entry-side">
+          <button type="button" class="btn key-pi" data-insert="π" aria-label="πを入力">π</button>
+          <button type="button" class="btn" data-action="sign" aria-label="符号を反転">±</button>
+          <button type="submit" class="btn primary">回答</button>
+        </div>
+      </form>
+      <div class="keypad" id="keypad" hidden></div>
+      <p class="entry-msg" id="entry-msg" role="alert"></p>
+    </section>
+
+    <section class="feedback" id="feedback" hidden aria-live="assertive">
+      <div class="fb-head"><span class="fb-verdict" id="fb-verdict">CORRECT</span><span class="fb-bonus" id="fb-bonus"></span></div>
+      <p class="fb-answer">正解 <b id="fb-answer"></b><span class="fb-yours" id="fb-yours"></span></p>
+      <ol class="fb-steps" id="fb-steps"></ol>
+      <button type="button" class="btn primary" id="btn-next">次の問題<span class="kbd-hint">（Space）</span></button>
+    </section>
+    <div class="floaters" id="floaters" aria-hidden="true"></div>
+    <p class="keys" id="keyhint">Enter 回答　Esc メニュー</p>
+  </main>
+
+  <!-- ============================== RESULT ============================== -->
+  <main id="screen-result" class="screen" data-screen="result" hidden aria-labelledby="res-title">
+    <header class="result-head"><h2 id="res-title">TIME UP</h2><p class="muted" id="res-sub"></p></header>
+    <section class="result-main panel hot">
+      <div class="rank" id="res-rank" aria-label="ランク">S</div>
+      <div class="res-score">
+        <span class="gk" id="res-score-k">SCORE</span>
+        <span class="res-score-v" id="res-score">0</span>
+        <span class="badge" id="res-record" hidden>NEW RECORD</span>
+      </div>
+      <dl class="res-grid">
+        <div><dt>正答率</dt><dd id="res-acc">0%</dd></div>
+        <div><dt>平均回答時間</dt><dd id="res-avg">0.0秒</dd></div>
+        <div><dt>正解数</dt><dd id="res-correct">0/0</dd></div>
+        <div><dt>最高COMBO</dt><dd id="res-combo">0</dd></div>
+        <div><dt>獲得XP</dt><dd id="res-xp">+0</dd></div>
+      </dl>
+      <div class="xpbar big"><i id="res-xpfill"></i></div>
+      <p class="xp-line" id="res-level-line"></p>
+    </section>
+    <section class="panel" id="res-miss-panel">
+      <h3>間違えた問題</h3>
+      <ul class="miss-list" id="res-miss"></ul>
+    </section>
+    <div class="actions">
+      <button type="button" class="btn primary" id="btn-retry">もう一度</button>
+      <button type="button" class="btn" id="btn-review-miss">間違えた問題を復習する</button>
+      <button type="button" class="btn ghost" data-go="menu">メニューへ</button>
+    </div>
+  </main>
+
+  <!-- ============================== STATISTICS ============================== -->
+  <main id="screen-stats" class="screen wide" data-screen="stats" hidden aria-labelledby="stats-title">
+    <header class="bar"><button type="button" class="btn ghost" data-go="menu">戻る</button><h2 id="stats-title">STATISTICS</h2></header>
+    <section id="stats-kpis" aria-label="学習の集計"></section>
+    <div class="chart-grid">
+      <section class="panel"><h3>難易度別の正答率</h3><div id="chart-level"></div></section>
+      <section class="panel"><h3>変換方向別の正答率</h3><div id="chart-dir"></div></section>
+      <section class="panel wide"><h3>直近プレイの推移</h3><div id="chart-trend"></div></section>
+      <section class="panel"><h3>角度ごとの得意・苦手</h3><div id="chart-wheel"></div></section>
+      <section class="panel"><h3>直近14日間の回答数</h3><div id="chart-daily"></div></section>
+    </div>
+    <section class="panel"><h3>苦手な問題の傾向</h3><div id="stats-weak"></div></section>
+    <section class="panel"><h3>間違えた問題</h3><div id="stats-wrong"></div>
+      <div class="actions left"><button type="button" class="btn primary" id="btn-train-wrong">間違えた問題を復習する</button></div>
+    </section>
+  </main>
+
+  <!-- ============================== SETTINGS ============================== -->
+  <main id="screen-settings" class="screen" data-screen="settings" hidden aria-labelledby="settings-title">
+    <header class="bar"><button type="button" class="btn ghost" data-go="menu">戻る</button><h2 id="settings-title">SETTINGS</h2></header>
+    <section class="panel settings-list">
+      <div class="row"><label for="set-sound">効果音</label><label class="switch"><input id="set-sound" type="checkbox"><i></i></label></div>
+      <div class="row"><label for="set-volume">音量</label><input id="set-volume" type="range" min="0" max="100" step="5"></div>
+      <div class="row"><label for="set-anim">アニメーション</label><label class="switch"><input id="set-anim" type="checkbox"><i></i></label></div>
+      <div class="row"><label for="set-timelimit">問題表示時間</label>
+        <select id="set-timelimit">
+          <option value="0">無制限</option><option value="30">30秒</option><option value="15">15秒</option><option value="10">10秒</option><option value="5">5秒</option>
+        </select>
+      </div>
+      <p class="hint">1問ごとの制限時間です。QUICK BATTLE と ENDLESS に適用され、時間切れは不正解になります。</p>
+      <div class="row stack"><span>デフォルト難易度</span>
+        <div class="chips" data-group="set-level">
+          <button type="button" class="chip" data-value="EASY">EASY</button><button type="button" class="chip" data-value="NORMAL">NORMAL</button><button type="button" class="chip" data-value="HARD">HARD</button><button type="button" class="chip" data-value="EXTREME">EXTREME</button><button type="button" class="chip" data-value="CHAOS">CHAOS</button><button type="button" class="chip" data-value="MIX">MIX</button>
+        </div>
+      </div>
+      <div class="row stack"><span>デフォルト回答形式</span>
+        <div class="chips" data-group="set-format">
+          <button type="button" class="chip" data-value="choice">4択</button><button type="button" class="chip" data-value="number">数値入力</button><button type="button" class="chip" data-value="fraction">分数・π入力</button><button type="button" class="chip" data-value="mix">ミックス</button>
+        </div>
+      </div>
+      <div class="row danger"><span>データ初期化<small>経験値・統計・記録・間違えた問題を消去します（設定は残ります）</small></span><button type="button" class="btn danger" id="btn-reset">学習データを消去</button></div>
+    </section>
+    <p class="muted" id="storage-status"></p>
+  </main>
+
+  <!-- ============================== OVERLAYS ============================== -->
+  <div class="overlay levelup" id="overlay-levelup" hidden aria-live="assertive">
+    <div class="lu-inner">
+      <div class="lu-title">LEVEL UP</div>
+      <div class="lu-level" id="lu-level">2</div>
+      <div class="lu-rank" id="lu-title">ROOKIE</div>
+      <div class="lu-xp" id="lu-xp">+0 XP</div>
+    </div>
+  </div>
+  <div class="dialog-backdrop" id="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-msg">
+    <div class="dialog panel hot">
+      <h3 id="dlg-title"></h3>
+      <p id="dlg-msg"></p>
+      <div class="dlg-actions" id="dlg-actions"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</div>
+
+<script>
+/* js/math.js */
+/*! RADIAN RUSH — math.js
+ *  Exact rational arithmetic (BigInt), angle-expression parser, formatters.
+ *  No floating-point value is ever used to decide correctness.
+ *
+ *  Conventions
+ *   - A "degree value" is a Frac (degrees).
+ *   - A "radian value" is the Frac k such that angle = k·π  (coefficient of π).
+ */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+
+  var MINUS = '\u2212';
+  function babs(a) { return a < 0n ? -a : a; }
+  function bgcd(a, b) {
+    a = babs(a); b = babs(b);
+    while (b !== 0n) { var t = a % b; a = b; b = t; }
+    return a;
+  }
+  function bpow10(n) { var r = 1n; for (var i = 0; i < n; i++) r *= 10n; return r; }
+
+  /* ------------------------------------------------------------------ Frac */
+  class Frac {
+    constructor(n, d) {
+      n = BigInt(n);
+      d = (d === undefined) ? 1n : BigInt(d);
+      if (d === 0n) throw new RangeError('Frac: zero denominator');
+      if (d < 0n) { n = -n; d = -d; }
+      var g = bgcd(n, d);
+      if (g > 1n) { n /= g; d /= g; }
+      this.n = n;
+      this.d = d;
+    }
+    static of(n, d) { return new Frac(n, d); }
+    static fromString(s) {
+      var m = /^([+-]?\d+)(?:\/(\d+))?$/.exec(String(s).trim());
+      if (!m) throw new SyntaxError('Frac.fromString: ' + s);
+      return new Frac(BigInt(m[1]), m[2] === undefined ? 1n : BigInt(m[2]));
+    }
+    /** "12.5" / "-.25" / "3." → Frac (exact), or null */
+    static parseDecimal(s) {
+      var m = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(String(s).trim());
+      if (!m || (!m[2] && !m[3])) return null;
+      var f = m[3] || '';
+      var n = BigInt((m[2] || '0') + f);
+      if (m[1] === '-') n = -n;
+      return new Frac(n, bpow10(f.length));
+    }
+    add(o) { return new Frac(this.n * o.d + o.n * this.d, this.d * o.d); }
+    sub(o) { return new Frac(this.n * o.d - o.n * this.d, this.d * o.d); }
+    mul(o) { return new Frac(this.n * o.n, this.d * o.d); }
+    div(o) {
+      if (o.n === 0n) throw new RangeError('Frac: division by zero');
+      return new Frac(this.n * o.d, this.d * o.n);
+    }
+    neg() { return new Frac(-this.n, this.d); }
+    abs() { return this.n < 0n ? this.neg() : this; }
+    eq(o) { return this.n === o.n && this.d === o.d; }
+    cmp(o) { var l = this.n * o.d, r = o.n * this.d; return l < r ? -1 : (l > r ? 1 : 0); }
+    isZero() { return this.n === 0n; }
+    isInt() { return this.d === 1n; }
+    sign() { return this.n < 0n ? -1 : (this.n > 0n ? 1 : 0); }
+    floor() { var q = this.n / this.d; if (this.n < 0n && this.n % this.d !== 0n) q -= 1n; return q; }
+    mod(m) { return this.sub(m.mul(new Frac(this.div(m).floor()))); }
+    toNumber() { return Number(this.n) / Number(this.d); }
+    toString() { return this.d === 1n ? String(this.n) : this.n + '/' + this.d; }
+    toJSON() { return this.toString(); }
+    /** true when the decimal expansion terminates (denominator = 2^a·5^b) */
+    isTerminating() {
+      var x = this.d;
+      while (x % 2n === 0n) x /= 2n;
+      while (x % 5n === 0n) x /= 5n;
+      return x === 1n;
+    }
+    /** exact decimal string using ASCII '-', or null if non-terminating / too long */
+    toDecimal(maxFrac) {
+      if (!this.isTerminating()) return null;
+      maxFrac = maxFrac === undefined ? 8 : maxFrac;
+      var neg = this.n < 0n, n = babs(this.n), d = this.d;
+      var ip = n / d, rem = n % d, digits = '';
+      while (rem !== 0n) {
+        rem *= 10n;
+        digits += String(rem / d);
+        rem %= d;
+        if (digits.length > maxFrac) return null;
+      }
+      return (neg ? '-' : '') + String(ip) + (digits ? '.' + digits : '');
+    }
+  }
+  Frac.ZERO = new Frac(0n);
+  Frac.ONE = new Frac(1n);
+  var F180 = new Frac(180n);
+  var F360 = new Frac(360n);
+
+  /* ------------------------------------------------------------ conversion */
+  function degToRad(deg) { return deg.div(F180); }   // → coefficient of π
+  function radToDeg(k) { return k.mul(F180); }       // coefficient of π → degrees
+
+  /* --------------------------------------------------- expression parsing */
+  class ParseError extends Error {
+    constructor(code, message) { super(message); this.code = code; this.userMessage = message; }
+  }
+
+  // monomial  c · π^p   (zero is always normalised to p = 0)
+  function mono(c, p) { return { c: c, p: c.isZero() ? 0 : p }; }
+  function monoNeg(a) { return { c: a.c.neg(), p: a.p }; }
+  function monoMul(a, b) {
+    var p = a.p + b.p;
+    if (Math.abs(p) > 6) throw new ParseError('syntax', '式が複雑すぎます');
+    return mono(a.c.mul(b.c), p);
+  }
+  function monoDiv(a, b) { return mono(a.c.div(b.c), a.p - b.p); }
+  function monoAdd(a, b) {
+    if (a.c.isZero()) return b;
+    if (b.c.isZero()) return a;
+    if (a.p !== b.p) throw new ParseError('mixed', 'πを含む項と含まない項は足し引きできません');
+    return mono(a.c.add(b.c), a.p);
+  }
+
+  function normalize(raw) {
+    var s = String(raw == null ? '' : raw);
+    try { s = s.normalize('NFKC'); } catch (e) { /* ignore */ }
+    s = s.replace(/[\u2010-\u2015\u2212\u30fc\uff0d]/g, '-')
+      .replace(/[\u00d7\u22c5\u00b7\u2217\u30fb]/g, '*')
+      .replace(/[\u00f7\u2215\u2044\uff0f]/g, '/')
+      .replace(/[\[{]/g, '(').replace(/[\]}]/g, ')')
+      .replace(/[\s\u3000]+/g, '');
+    return s;
+  }
+
+  function tokenize(s) {
+    var out = [], i = 0, ch, m, lit;
+    while (i < s.length) {
+      ch = s.charAt(i);
+      if (ch === '\u03c0') { out.push({ t: 'pi' }); i++; }
+      else if ('+-*/()'.indexOf(ch) >= 0) { out.push({ t: ch }); i++; }
+      else {
+        m = /^\d*\.?\d*/.exec(s.slice(i));
+        lit = m[0];
+        if (!/\d/.test(lit) || s.charAt(i + lit.length) === '.') throw new ParseError('syntax', '数値の形式が正しくありません');
+        if (lit.length > 24) throw new ParseError('big', '数値が大きすぎます');
+        out.push({ t: 'num', v: Frac.parseDecimal(lit) });
+        i += lit.length;
+      }
+    }
+    return out;
+  }
+
+  function Parser(tokens) { this.t = tokens; this.i = 0; }
+  Parser.prototype.peek = function () { return this.i < this.t.length ? this.t[this.i].t : null; };
+  Parser.prototype.run = function () {
+    var v = this.expr();
+    if (this.i < this.t.length) throw new ParseError('syntax', '式を解釈できません');
+    return v;
+  };
+  Parser.prototype.expr = function () {
+    var v = this.term(), p;
+    for (;;) {
+      p = this.peek();
+      if (p === '+') { this.i++; v = monoAdd(v, this.term()); }
+      else if (p === '-') { this.i++; v = monoAdd(v, monoNeg(this.term())); }
+      else break;
+    }
+    return v;
+  };
+  // '*' '/' and implicit multiplication share one precedence level (left-assoc):
+  //   1/2π = (1/2)·π     2π/4 = (2π)/4
+  Parser.prototype.term = function () {
+    var v = this.unary(), p, r;
+    for (;;) {
+      p = this.peek();
+      if (p === '*') { this.i++; v = monoMul(v, this.unary()); }
+      else if (p === '/') {
+        this.i++; r = this.unary();
+        if (r.c.isZero()) throw new ParseError('div0', '0で割ることはできません');
+        v = monoDiv(v, r);
+      }
+      else if (p === 'num' || p === 'pi' || p === '(') { v = monoMul(v, this.atom()); }
+      else break;
+    }
+    return v;
+  };
+  Parser.prototype.unary = function () {
+    var p = this.peek();
+    if (p === '+') { this.i++; return this.unary(); }
+    if (p === '-') { this.i++; return monoNeg(this.unary()); }
+    return this.atom();
+  };
+  Parser.prototype.atom = function () {
+    var tk = this.t[this.i], v;
+    if (!tk) throw new ParseError('syntax', '式が途中で終わっています');
+    if (tk.t === 'num') { this.i++; return mono(tk.v, 0); }
+    if (tk.t === 'pi') { this.i++; return mono(Frac.ONE, 1); }
+    if (tk.t === '(') {
+      this.i++; v = this.expr();
+      if (this.peek() !== ')') throw new ParseError('syntax', ')が足りません');
+      this.i++; return v;
+    }
+    throw new ParseError('syntax', '式を解釈できません');
+  };
+
+  /** Evaluate free text → { ok, value:{c,p}, hasDeg, hasRad } | { ok:false, code, message } */
+  function evaluate(raw) {
+    // superscripts would be flattened by NFKC ("π²" → "π2"), which silently changes the value
+    if (/[\u00b2\u00b3\u00b9\u2070-\u209f]/.test(String(raw == null ? '' : raw))) {
+      return { ok: false, code: 'char', message: '使えない文字が含まれています' };
+    }
+    var s = normalize(raw), hasDeg = false, hasRad = false;
+    if (s.length > 80) return { ok: false, code: 'big', message: '入力が長すぎます' };
+    s = s.replace(/degrees?|deg|\u5ea6|[\u00b0\u02da\u00ba]/gi, function () { hasDeg = true; return ''; });
+    s = s.replace(/radians?|rad|\u30e9\u30b8\u30a2\u30f3/gi, function () { hasRad = true; return ''; });
+    s = s.replace(/pi|[\u03c0\u03d6]/gi, '\u03c0');
+    if (s === '') return { ok: false, code: 'empty', message: '回答を入力してください' };
+    if (!/^[0-9.\u03c0+\-*\/()]+$/.test(s)) return { ok: false, code: 'char', message: '使えない文字が含まれています' };
+    try {
+      var v = new Parser(tokenize(s)).run();
+      return { ok: true, value: v, hasDeg: hasDeg, hasRad: hasRad };
+    } catch (e) {
+      if (e instanceof ParseError) return { ok: false, code: e.code, message: e.userMessage };
+      if (e instanceof RangeError) return { ok: false, code: 'div0', message: '0で割ることはできません' };
+      throw e;
+    }
+  }
+
+  /** Interpret an evaluated expression for the wanted unit. */
+  function classify(r, want) {
+    if (!r.ok) return r;
+    var v = r.value;
+    if (want === 'rad') {
+      if (r.hasDeg) return { ok: false, code: 'unit', message: '弧度法（πを使った形）で答えてください' };
+      if (v.p === 1) return { ok: true, value: v.c };
+      if (v.c.isZero()) return { ok: true, value: Frac.ZERO };
+      if (v.p === 0) return { ok: false, code: 'need-pi', message: 'ラジアンはπを使って表します（例：3π/4）' };
+      return { ok: false, code: 'syntax', message: 'πの次数が正しくありません' };
+    }
+    if (r.hasRad) return { ok: false, code: 'unit', message: '度数法で答えてください' };
+    if (v.p !== 0 && !v.c.isZero()) return { ok: false, code: 'unit', message: '度数法で答えてください（πは使いません）' };
+    return { ok: true, value: v.c };
+  }
+
+  /** Free-text answer → { ok, value: Frac } (rad: coefficient of π, deg: degrees) */
+  function parseAnswer(raw, want) { return classify(evaluate(raw), want); }
+
+  /** Numerator / denominator boxes → same result shape */
+  function parseFractionAnswer(numRaw, denRaw, want) {
+    var n = normalize(numRaw), d = normalize(denRaw);
+    if (n === '') return { ok: false, code: 'empty', message: '分子を入力してください' };
+    var expr = d === '' ? String(numRaw) : '(' + numRaw + ')/(' + denRaw + ')';
+    return classify(evaluate(expr), want);
+  }
+
+  /* ------------------------------------------------------------ formatting */
+  function fmtBig(n) { return (n < 0n ? MINUS : '') + String(babs(n)); }
+
+  /** plain text radian value, e.g. "−3π/4" */
+  function radText(k) {
+    if (k.isZero()) return '0';
+    var a = babs(k.n), top = (a === 1n ? '' : String(a)) + '\u03c0';
+    return (k.n < 0n ? MINUS : '') + top + (k.d === 1n ? '' : '/' + k.d);
+  }
+  /** HTML radian value with stacked fraction */
+  function radHTML(k) {
+    if (k.isZero()) return '0';
+    var a = babs(k.n), top = (a === 1n ? '' : String(a)) + '\u03c0', sg = k.n < 0n ? MINUS : '';
+    if (k.d === 1n) return sg + top;
+    return sg + '<span class="frac"><span class="num">' + top + '</span><span class="den">' + k.d + '</span></span>';
+  }
+  /** unreduced radian display: (a·m)π/(b·m) used for "needs reduction" questions */
+  function radTextMul(k, m) {
+    var mm = BigInt(m), a = babs(k.n) * mm, b = k.d * mm;
+    return (k.n < 0n ? MINUS : '') + (a === 1n ? '' : String(a)) + '\u03c0/' + b;
+  }
+  function radHTMLMul(k, m) {
+    var mm = BigInt(m), a = babs(k.n) * mm, b = k.d * mm;
+    return (k.n < 0n ? MINUS : '') + '<span class="frac"><span class="num">' + (a === 1n ? '' : String(a)) + '\u03c0</span><span class="den">' + b + '</span></span>';
+  }
+  /** degree value text: "135°", "−22.5°", "180/7°" */
+  function degText(f, noUnit) {
+    var dec = f.toDecimal(6), u = noUnit ? '' : '\u00b0';
+    if (dec !== null) return dec.replace('-', MINUS) + u;
+    return fmtBig(f.n) + '/' + f.d + u;
+  }
+  function degHTML(f, noUnit) {
+    var dec = f.toDecimal(6), u = noUnit ? '' : '\u00b0';
+    if (dec !== null) return dec.replace('-', MINUS) + u;
+    return (f.n < 0n ? MINUS : '') + '<span class="frac"><span class="num">' + babs(f.n) + '</span><span class="den">' + f.d + '</span></span>' + u;
+  }
+  function fracText(f) { return f.d === 1n ? fmtBig(f.n) : fmtBig(f.n) + '/' + f.d; }
+
+  RR.Math = {
+    Frac: Frac, gcd: bgcd, MINUS: MINUS, F180: F180, F360: F360,
+    degToRad: degToRad, radToDeg: radToDeg,
+    evaluate: evaluate, parseAnswer: parseAnswer, parseFractionAnswer: parseFractionAnswer,
+    radText: radText, radHTML: radHTML, radTextMul: radTextMul, radHTMLMul: radHTMLMul,
+    degText: degText, degHTML: degHTML, fracText: fracText, fmtBig: fmtBig
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* js/questions.js */
+/*! RADIAN RUSH — questions.js
+ *  Question specs, generators for EASY..CHAOS, answer checking.
+ *  A question is fully described by a small JSON "spec" so it can be stored
+ *  (mistake list) and rebuilt later with fromSpec().
+ */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+  if (typeof require === 'function' && !RR.Math) require('./math.js');
+  var M = RR.Math, F = M.Frac;
+
+  var LEVELS = ['EASY', 'NORMAL', 'HARD', 'EXTREME', 'CHAOS'];
+  var POOLS = {
+    EASY: [0, 30, 45, 60, 90, 180, 270, 360],
+    NORMAL: [120, 135, 150, 210, 225, 240, 300, 315],
+    HARD: [15, 75, 105, 165, 195, 255, 285, 345]
+  };
+
+  /* ------------------------------------------------------------- RNG utils */
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function ri(rng, lo, hi) { return lo + Math.floor(rng() * (hi - lo + 1)); }
+  function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
+  function wpick(rng, items, wfn) {
+    var tot = 0, ws = items.map(function (x) { var w = wfn(x); tot += w; return w; });
+    var r = rng() * tot;
+    for (var i = 0; i < items.length; i++) { r -= ws[i]; if (r < 0) return items[i]; }
+    return items[items.length - 1];
+  }
+  function shuffle(rng, arr) {
+    var a = arr.slice(), i, j, t;
+    for (i = a.length - 1; i > 0; i--) { j = Math.floor(rng() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  /* ------------------------------------------------------------ angle sets */
+  var inBase = {};
+  ['EASY', 'NORMAL', 'HARD'].forEach(function (l) { POOLS[l].forEach(function (d) { inBase[d] = true; }); });
+
+  // multiples of 15° (15..345): the "nice" angles that CHAOS builds on (includes 330°)
+  var NICE = []; for (var nd = 15; nd <= 345; nd += 15) NICE.push(nd);
+  var SMALL_NICE = NICE.filter(function (d) { return d <= 135; });
+
+  // EXTREME: integer angles outside the three base pools, weighted by denominator of deg/180
+  var EXT = (function () {
+    var out = [];
+    for (var d = 1; d <= 359; d++) {
+      if (inBase[d]) continue;
+      var b = Number(M.degToRad(F.of(d)).d);
+      out.push({ deg: d, b: b, w: b <= 12 ? 1 : (b <= 45 ? 4 : (b <= 90 ? 2 : 1)) });
+    }
+    return out;
+  })();
+
+  // CHAOS decimals: odd multiples of 2.5° (7.5°-multiples preferred)
+  var DEC = (function () {
+    var out = [];
+    for (var j = 1; j < 144; j += 2) out.push({ f: F.of(5 * j, 2), w: j % 3 === 0 ? 3 : 1 });
+    return out;
+  })();
+
+  // denominators whose π-fractions always give terminating decimal degrees
+  var FRAC_DENOMS = [8, 9, 10, 15, 16, 18, 20, 24, 25, 30, 32, 36, 40, 45, 48, 50, 60, 72, 90];
+
+  /* ------------------------------------------------------------ spec → Q   */
+  function simpleSpec(dir, deg, m, lv) { return { t: 's', d: dir, deg: deg.toString(), m: m || 1, lv: lv }; }
+
+  function finish(q, angle) {
+    q.angle = angle;
+    var k = M.degToRad(angle);
+    q.dir = q.ansUnit === 'rad' ? 'd2r' : 'r2d';
+    q.coef = k;
+    q.form = (q.kind === 'composite' ? 'c:' : '') + k.toString();
+    q.formKey = q.dir + ':' + q.form;
+    q.denom = Number(k.d);
+    q.bin = Math.floor(angle.mod(M.F360).toNumber() / 15) % 24;
+    if (angle.sign() < 0) q.tags.push('neg');
+    if (angle.abs().cmp(M.F360) > 0) q.tags.push('over360');
+    if (!angle.isInt()) q.tags.push('decimal');
+    q.key = JSON.stringify(q.spec);
+    q.answerText = q.ansUnit === 'rad' ? M.radText(q.answer) : M.degText(q.answer);
+    q.answerHTML = q.ansUnit === 'rad' ? M.radHTML(q.answer) : M.degHTML(q.answer);
+    q.task = q.ansUnit === 'rad' ? '弧度法（rad）で表せ' : '度数法（°）で表せ';
+    return q;
+  }
+
+  function buildSimple(spec) {
+    if (spec.d !== 'd2r' && spec.d !== 'r2d') throw new TypeError('bad dir');
+    var deg = F.fromString(spec.deg), k = M.degToRad(deg), m = spec.m || 1;
+    var q = { spec: spec, level: spec.lv, kind: 'simple', tags: [] };
+    if (m > 1 && !k.isZero()) q.tags.push('reduce');
+    if (spec.d === 'd2r') {
+      q.ansUnit = 'rad'; q.answer = k;
+      q.promptHTML = M.degHTML(deg); q.promptText = M.degText(deg);
+      if (M.gcd(deg.n, 180n * deg.d) > 1n && !k.isZero()) q.tags.push('reduce');
+    } else {
+      q.ansUnit = 'deg'; q.answer = deg;
+      var mm = k.isZero() ? 1 : m;
+      q.promptHTML = mm > 1 ? M.radHTMLMul(k, mm) : M.radHTML(k);
+      q.promptText = mm > 1 ? M.radTextMul(k, mm) : M.radText(k);
+    }
+    return finish(q, deg);
+  }
+
+  function termDeg(t) { var v = F.fromString(t.v); return t.u === 'r' ? M.radToDeg(v) : v; }
+  function termText(t, paren) {
+    var v = F.fromString(t.v), s = t.u === 'r' ? M.radText(v) : M.degText(v);
+    return paren && v.sign() < 0 ? '(' + s + ')' : s;
+  }
+  function termHTML(t, paren) {
+    var v = F.fromString(t.v), s = t.u === 'r' ? M.radHTML(v) : M.degHTML(v);
+    return paren && v.sign() < 0 ? '(' + s + ')' : s;
+  }
+
+  function buildComposite(spec) {
+    var A = termDeg(spec.a), R, html, text, opc = spec.op === '+' ? ' + ' : (spec.op === '-' ? ' \u2212 ' : ' \u00d7 ');
+    if (spec.op === '*') {
+      R = A.mul(F.fromString(spec.n));
+      html = spec.n + opc + '(' + termHTML(spec.a) + ')';
+      text = spec.n + opc + '(' + termText(spec.a) + ')';
+    } else if (spec.op === '+' || spec.op === '-') {
+      var B = termDeg(spec.b);
+      R = spec.op === '+' ? A.add(B) : A.sub(B);
+      html = termHTML(spec.a) + opc + termHTML(spec.b, true);
+      text = termText(spec.a) + opc + termText(spec.b, true);
+    } else throw new TypeError('bad op');
+    if (spec.to !== 'rad' && spec.to !== 'deg') throw new TypeError('bad unit');
+    var q = { spec: spec, level: spec.lv || 'CHAOS', kind: 'composite', tags: ['composite'] };
+    q.ansUnit = spec.to;
+    q.answer = spec.to === 'rad' ? M.degToRad(R) : R;
+    q.promptHTML = html; q.promptText = text;
+    return finish(q, R);
+  }
+
+  function fromSpec(spec) {
+    if (!spec || typeof spec !== 'object') throw new TypeError('bad spec');
+    if (spec.t === 's') return buildSimple(spec);
+    if (spec.t === 'c') return buildComposite(spec);
+    throw new TypeError('bad spec type');
+  }
+
+  /* ------------------------------------------------------------ generators */
+  function termOf(u, deg) { return { u: u, v: (u === 'r' ? M.degToRad(F.of(deg)) : F.of(deg)).toString() }; }
+
+  function genExtreme(rng, dir) {
+    var c = wpick(rng, EXT, function (x) { return x.w; });
+    var deg = F.of(c.deg), m = 1;
+    if (dir === 'r2d' && rng() < 0.35) {          // show an un-reduced fraction (needs reducing first)
+      var k = M.degToRad(deg), ms = [];
+      for (var mm = 2; mm <= 6; mm++) if (k.n * BigInt(mm) < 1000n && k.d * BigInt(mm) < 1000n) ms.push(mm);
+      if (ms.length) m = pick(rng, ms);
+    }
+    return simpleSpec(dir, deg, m, 'EXTREME');
+  }
+
+  function anyBase(rng) {
+    var r = rng();
+    if (r < 0.6) return F.of(pick(rng, NICE));
+    if (r < 0.85) return F.of(wpick(rng, EXT, function (x) { return x.w; }).deg);
+    return wpick(rng, DEC, function (x) { return x.w; }).f;
+  }
+
+  function genComposite(rng, dir) {
+    for (var tries = 0; tries < 60; tries++) {
+      var op = wpick(rng, ['+', '-', '*'], function (o) { return o === '+' ? 4 : (o === '-' ? 3 : 2); });
+      var ua = rng() < 0.5 ? 'r' : 'd';
+      var ub = rng() < 0.65 ? (ua === 'r' ? 'd' : 'r') : ua;
+      var A = pick(rng, op === '*' ? SMALL_NICE : NICE), B = pick(rng, NICE), R;
+      var spec = { t: 'c', op: op, to: dir === 'd2r' ? 'rad' : 'deg', lv: 'CHAOS' };
+      spec.a = termOf(ua, A);
+      if (op === '*') { spec.n = String(ri(rng, 2, 6)); R = A * Number(spec.n); }
+      else { spec.b = termOf(ub, B); R = op === '+' ? A + B : A - B; }
+      if (R === 0 || Math.abs(R) > 720) continue;
+      return spec;
+    }
+    return simpleSpec(dir, F.of(405), 1, 'CHAOS');
+  }
+
+  var CHAOS_TYPES = [
+    { id: 'decimal', w: 20 }, { id: 'over', w: 18 }, { id: 'neg', w: 18 },
+    { id: 'frac', w: 14 }, { id: 'composite', w: 20 }, { id: 'combo', w: 10 }
+  ];
+
+  function genChaos(rng, dir) {
+    var type = wpick(rng, CHAOS_TYPES, function (t) { return t.w; }).id, deg, base;
+    if (type === 'composite') return genComposite(rng, dir);
+    if (type === 'decimal') {
+      deg = wpick(rng, DEC, function (x) { return x.w; }).f;
+      if (rng() < 0.2) deg = deg.neg(); else if (rng() < 0.2) deg = deg.add(F.of(360));
+    } else if (type === 'over') {
+      base = rng() < 0.12 ? F.ZERO : anyBase(rng);
+      deg = base.add(F.of(360 * ri(rng, 1, 2) + (rng() < 0.15 ? 360 : 0)));
+    } else if (type === 'neg') {
+      deg = anyBase(rng).neg();
+      if (rng() < 0.25) deg = deg.sub(F.of(360));
+    } else if (type === 'frac') {
+      var b = pick(rng, FRAC_DENOMS), a;
+      do { a = ri(rng, 1, 2 * b - 1); } while (M.gcd(BigInt(a), BigInt(b)) !== 1n);
+      var kk = F.of(a, b);
+      if (rng() < 0.2) kk = kk.neg();
+      deg = M.radToDeg(kk);
+    } else {
+      deg = anyBase(rng).add(F.of(360 * ri(rng, 1, 2))).neg();
+    }
+    return simpleSpec(dir, deg, 1, 'CHAOS');
+  }
+
+  /** make({level, dir:'d2r'|'r2d'|'random', rng}) → Question */
+  function make(opts) {
+    opts = opts || {};
+    var rng = opts.rng || Math.random, level = LEVELS.indexOf(opts.level) >= 0 ? opts.level : 'EASY';
+    var dir = opts.dir;
+    if (dir !== 'd2r' && dir !== 'r2d') dir = rng() < 0.5 ? 'd2r' : 'r2d';
+    var spec;
+    if (level === 'EXTREME') spec = genExtreme(rng, dir);
+    else if (level === 'CHAOS') spec = genChaos(rng, dir);
+    else spec = simpleSpec(dir, F.of(pick(rng, POOLS[level])), 1, level);
+    return fromSpec(spec);
+  }
+
+  /* ---------------------------------------------------------------- check */
+  /** input: {kind:'text', text} | {kind:'frac', num, den} → {status:'correct'|'wrong'|'invalid', ...} */
+  function check(q, input) {
+    input = input || {};
+    var r = input.kind === 'frac'
+      ? M.parseFractionAnswer(input.num, input.den, q.ansUnit)
+      : M.parseAnswer(input.text, q.ansUnit);
+    if (!r.ok) return { status: 'invalid', code: r.code, message: r.message };
+    return { status: r.value.eq(q.answer) ? 'correct' : 'wrong', value: r.value };
+  }
+
+  RR.Q = {
+    LEVELS: LEVELS, POOLS: POOLS, NICE: NICE, EXT: EXT,
+    make: make, fromSpec: fromSpec, check: check, simpleSpec: simpleSpec,
+    termText: termText, termDeg: termDeg,
+    rng: { mulberry32: mulberry32, ri: ri, pick: pick, wpick: wpick, shuffle: shuffle }
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* js/choices.js */
+/*! RADIAN RUSH — choices.js
+ *  4-choice generator. Distractors imitate real mistakes
+ *  (×2 / ÷2, inverted fraction, supplement, sign slip, off-by-one, forgetting a full turn).
+ */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+  if (typeof require === 'function' && !RR.Q) require('./questions.js');
+  var M = RR.Math, F = M.Frac, Q = RR.Q, R = Q.rng;
+
+  var BASE_DEGS = Q.POOLS.EASY.concat(Q.POOLS.NORMAL, Q.POOLS.HARD, [330]);
+  function f(n, d) { return F.of(n, d === undefined ? 1 : d); }
+  function num(v) { return v.toNumber(); }
+
+  function candidates(q) {
+    var ans = q.answer, rad = q.ansUnit === 'rad', out = [];
+    function add(v, w, neg) { out.push({ v: v, w: w, neg: !!neg }); }
+    var two = f(2), half = f(1, 2);
+
+    if (ans.isZero()) {
+      (rad ? [f(1), half, two, f(3, 2), f(1, 4)] : [f(90), f(180), f(360), f(270), f(45)]).forEach(function (v) { add(v, 2); });
+      return out;
+    }
+    if (rad) {
+      add(ans.mul(two), 3); add(ans.div(two), 3); add(ans.neg(), 2.5, true); add(F.ONE.div(ans), 2.5);
+      add(F.ONE.sub(ans), 2); add(two.sub(ans), 1.5); add(half.sub(ans), 1); add(F.ONE.add(ans), 1);
+      add(ans.add(f(1, ans.d)), 4); add(ans.sub(f(1, ans.d)), 4);
+      add(f(ans.n, ans.d + 1n), 3);
+      if (ans.d > 1n) add(f(ans.n, ans.d - 1n), 3);
+      if (ans.abs().cmp(two) > 0) add(ans.sign() > 0 ? ans.sub(two) : ans.add(two), 4);   // forgot a full turn
+      BASE_DEGS.forEach(function (d) {
+        var v = f(d, 180);
+        add(v, 2 / (1 + Math.abs(num(v) - num(ans)) * 2));
+      });
+    } else {
+      add(ans.mul(two), 3); add(ans.div(two), 3); add(ans.neg(), 2.5, true);
+      add(f(180).sub(ans), 3); add(f(360).sub(ans), 2.5); add(f(90).sub(ans), 1.5);
+      [[15, 3], [30, 3], [45, 2.5], [10, 1.5], [5, 1.5]].forEach(function (p) {
+        add(ans.add(f(p[0])), p[1]); add(ans.sub(f(p[0])), p[1]);
+      });
+      add(ans.mul(f(3, 2)), 1.5); add(ans.mul(f(2, 3)), 1.5);
+      if (ans.abs().cmp(M.F360) > 0) add(ans.sign() > 0 ? ans.sub(M.F360) : ans.add(M.F360), 4);
+      BASE_DEGS.forEach(function (d) {
+        var v = f(d);
+        add(v, 2 / (1 + Math.abs(num(v) - num(ans)) / 60));
+      });
+    }
+    return out;
+  }
+
+  function plausible(q, v, neg) {
+    var ans = q.answer, rad = q.ansUnit === 'rad', a = Math.abs(num(ans)), x = Math.abs(num(v));
+    if (v.eq(ans)) return false;
+    if (v.sign() < 0 && ans.sign() >= 0 && !neg) return false;
+    if (v.isZero()) return false;
+    if (rad) return x <= Math.max(4, 2 * a + 1) && v.d <= BigInt(Math.max(36, Number(ans.d) * 3)) && v.n < 5000n && v.n > -5000n;
+    return x <= Math.max(720, 2 * a + 90) && v.isTerminating() && v.d <= 16n;
+  }
+
+  /** make(q, rng) → [{ text, html, correct }] ×4 (shuffled) */
+  function make(q, rng) {
+    rng = rng || Math.random;
+    var rad = q.ansUnit === 'rad', seen = {}, pool = [], picked = [];
+    seen[q.answer.toString()] = true;
+    candidates(q).forEach(function (c) {
+      var key = c.v.toString();
+      if (seen[key] || !plausible(q, c.v, c.neg)) return;
+      seen[key] = true; pool.push(c);
+    });
+    while (picked.length < 3 && pool.length) {
+      var c = R.wpick(rng, pool, function (x) { return x.w; });
+      pool.splice(pool.indexOf(c), 1);
+      picked.push(c.v);
+    }
+    for (var tries = 0; picked.length < 3 && tries < 400; tries++) {   // fallback filler
+      var v = rad ? f(R.ri(rng, 1, 24), R.pick(rng, [2, 3, 4, 6, 8, 12])) : f(15 * R.ri(rng, 1, 48));
+      if (rng() < 0.2 && ans0(q)) v = v.neg();
+      var k = v.toString();
+      if (seen[k] || !plausible(q, v, true)) continue;
+      seen[k] = true; picked.push(v);
+    }
+    function ans0(qq) { return qq.answer.sign() < 0; }
+    var opts = [{ v: q.answer, correct: true }].concat(picked.map(function (v) { return { v: v, correct: false }; }));
+    return R.shuffle(rng, opts).map(function (o) {
+      return {
+        correct: o.correct, v: o.v,
+        text: rad ? M.radText(o.v) : M.degText(o.v),
+        html: rad ? M.radHTML(o.v) : M.degHTML(o.v)
+      };
+    });
+  }
+
+  RR.Choices = { make: make };
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* js/explain.js */
+/*! RADIAN RUSH — explain.js
+ *  Short worked solutions: explain(q) → { summary, lines[] }  (plain text, no user input)
+ */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+  if (typeof require === 'function' && !RR.Q) require('./questions.js');
+  var M = RR.Math, F = M.Frac, Q = RR.Q;
+  var MINUS = M.MINUS;
+
+  function piTerm(n) {                       // "30π", "π", "−π"
+    if (n === 1n) return '\u03c0';
+    if (n === -1n) return MINUS + '\u03c0';
+    return M.fmtBig(n) + '\u03c0';
+  }
+  function absBig(n) { return n < 0n ? -n : n; }
+
+  function turnsNote(D) {
+    var a = D.abs();
+    if (a.cmp(M.F360) <= 0) return null;
+    var turns = a.div(M.F360).floor(), rem = a.sub(M.F360.mul(F.of(turns))), sg = D.sign() < 0 ? MINUS : '';
+    if (rem.isZero()) return '\u203b ' + M.degText(D) + ' = ' + sg + turns + '周（360°＝2π）';
+    return '\u203b ' + M.degText(D) + ' = ' + sg + '(' + turns + '周 + ' + M.degText(rem) + ')（360°＝2π）';
+  }
+
+  function explainD2R(q) {
+    var D = q.angle, k = q.coef, lines = ['公式：弧度 ＝ 度 × π ÷ 180'];
+    if (k.isZero()) {
+      lines.push('0° × π ÷ 180 = 0');
+      return { summary: '0° × π/180 = 0', lines: lines };
+    }
+    var dec = D.toDecimal(6), sc = 1n;
+    if (dec !== null) { var p = dec.indexOf('.'); if (p >= 0) sc = 10n ** BigInt(dec.length - p - 1); }
+    else sc = D.d;
+    var numr = D.mul(F.of(sc)).n, den = 180n * sc, g = M.gcd(numr, den);
+    lines.push(M.degText(D) + ' × π ÷ 180 = ' + piTerm(numr) + '/' + den);
+    lines.push(g > 1n ? '約分：分子・分母を ' + g + ' で割る → ' + M.radText(k) : 'これ以上約分できない → ' + M.radText(k));
+    var t = turnsNote(D); if (t) lines.push(t);
+    if (D.sign() < 0) lines.push('\u203b 負の角は時計回り。符号はそのまま残して計算する');
+    return { summary: M.degText(D) + ' × π/180 = ' + M.radText(k), lines: lines };
+  }
+
+  function explainR2D(q) {
+    var k = q.coef, D = q.angle, lines = ['公式：度 ＝ 弧度 × 180 ÷ π'], shown = q.promptText;
+    if (k.isZero()) {
+      lines.push('0 × 180 ÷ π = 0°');
+      return { summary: '0 × 180/π = 0°', lines: lines };
+    }
+    if (q.spec.m > 1) lines.push('まず約分：' + shown + ' = ' + M.radText(k));
+    var a = k.n, b = k.d;
+    lines.push(M.radText(k) + ' × 180 ÷ π → πが約分されて ' + M.fmtBig(a) + ' × 180' + (b > 1n ? ' ÷ ' + b : ''));
+    lines.push('＝ ' + (b > 1n ? M.fmtBig(a * 180n) + ' ÷ ' + b + ' = ' : '') + M.degText(D));
+    lines.push('コツ：π を 180° に置き換えて計算する');
+    var t = turnsNote(D); if (t) lines.push(t);
+    if (D.sign() < 0) lines.push('\u203b 負の角は時計回り。符号はそのまま残して計算する');
+    return { summary: shown + ' × 180/π = ' + M.degText(D), lines: lines };
+  }
+
+  function lcm(a, b) { return a / M.gcd(a, b) * b; }
+
+  function explainComposite(q) {
+    var s = q.spec, rad = q.ansUnit === 'rad', lines = [];
+    function toUnit(t) {
+      var v = F.fromString(t.v);
+      return rad ? (t.u === 'r' ? v : M.degToRad(v)) : (t.u === 'd' ? v : M.radToDeg(v));
+    }
+    function fmt(v) { return rad ? M.radText(v) : M.degText(v); }
+    (s.op === '*' ? [s.a] : [s.a, s.b]).forEach(function (t) {
+      var v = F.fromString(t.v);
+      if (rad && t.u === 'd') lines.push(M.degText(v) + ' × π ÷ 180 = ' + M.radText(M.degToRad(v)));
+      if (!rad && t.u === 'r') lines.push(M.radText(v) + ' × 180 ÷ π = ' + M.degText(M.radToDeg(v)));
+    });
+    var A = toUnit(s.a), last;
+    if (s.op === '*') {
+      last = s.n + ' × (' + fmt(A) + ') = ' + fmt(q.answer);
+    } else {
+      var B = toUnit(s.b), op = s.op === '+' ? '+' : MINUS;
+      if (rad && A.d !== B.d && !A.isZero() && !B.isZero()) {
+        var L = lcm(A.d, B.d), na = A.n * (L / A.d), nb = B.n * (L / B.d), sum = s.op === '+' ? na + nb : na - nb;
+        lines.push('通分：' + piTerm(na) + '/' + L + ' ' + op + ' ' + piTerm(nb) + '/' + L + ' = ' + piTerm(sum) + '/' + L);
+      }
+      last = fmt(A) + ' ' + op + ' ' + (B.sign() < 0 ? '(' + fmt(B) + ')' : fmt(B)) + ' = ' + fmt(q.answer);
+    }
+    lines.push(last);
+    var t = turnsNote(q.angle); if (t) lines.push(t);
+    return { summary: last, lines: lines };
+  }
+
+  function explain(q) {
+    if (q.kind === 'composite') return explainComposite(q);
+    return q.dir === 'd2r' ? explainD2R(q) : explainR2D(q);
+  }
+
+  RR.Explain = { explain: explain };
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* js/storage.js */
+/*! RADIAN RUSH — storage.js
+ *  LocalStorage persistence + learning statistics.
+ *  Falls back to in-memory storage when LocalStorage is unavailable (private mode, sandboxed iframe…).
+ */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+  var KEY = 'radianRush.v1';
+  var MAX_MS = 60000;           // cap one answer time so a pause can't poison the average
+  var MAX_WRONG = 150, MAX_HISTORY = 60, MAX_FORMS = 400, DAILY_DAYS = 30;
+
+  function defaults() {
+    return {
+      v: 1,
+      profile: { xp: 0, totalQuestions: 0, totalCorrect: 0, totalPlays: 0, bestCombo: 0, totalTimeMs: 0, createdAt: Date.now() },
+      byLevel: {}, byDir: {}, byFormat: {}, byForm: {}, byDenom: {}, byBin: {}, daily: {},
+      wrong: [],
+      records: {
+        timeAttack: { best: 0, plays: 0, bestCombo: 0, bestCorrect: 0 },
+        quickBattle: { bestScore: 0, bestAcc: 0, bestAvgMs: 0, plays: 0 },
+        endless: { bestStreak: 0, bestScore: 0, plays: 0 },
+        training: { plays: 0, answered: 0 }
+      },
+      history: [],
+      settings: { sound: true, volume: 0.6, anim: true, timeLimit: 0, difficulty: 'EASY', format: 'choice' }
+    };
+  }
+
+  var ls = null, mem = null, data = null, timer = null, persistent = false, fresh = true;
+
+  function probe() {
+    try {
+      var s = root.localStorage, k = '__rr_probe__';
+      s.setItem(k, '1'); s.removeItem(k);
+      return s;
+    } catch (e) { return null; }
+  }
+  function read() {
+    try { var raw = ls ? ls.getItem(KEY) : mem; return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function isObj(x) { return x && typeof x === 'object' && !Array.isArray(x); }
+  function badKey(k) { return k === '__proto__' || k === 'constructor' || k === 'prototype'; }
+
+  /* ---- validation: a saved game can be hand-edited, truncated or written by an older version, so every value is
+   *      checked against the type the app expects and replaced by its default when it does not fit. */
+  var LEVELS = ['EASY', 'NORMAL', 'HARD', 'EXTREME', 'CHAOS', 'MIX'], FORMATS = ['choice', 'number', 'fraction', 'mix'];
+  var LIMITS = [0, 5, 10, 15, 30], MODES = ['timeAttack', 'quickBattle', 'training', 'endless'];
+  function fin(x, def, lo, hi) {                     // finite number within [lo, hi], otherwise the default
+    if (typeof x !== 'number' || !isFinite(x)) return def;
+    if (lo != null && x < lo) return lo;
+    if (hi != null && x > hi) return hi;
+    return x;
+  }
+  function cnt(x, def) { return Math.floor(fin(x, def || 0, 0)); }          // a non-negative whole number
+  function cleanStat(m) {                            // { key: {t, c, ms, ts?, lw?} }
+    var out = {};
+    if (!isObj(m)) return out;
+    Object.keys(m).forEach(function (k) {
+      var e = m[k]; if (badKey(k) || !isObj(e)) return;
+      var t = cnt(e.t); if (!t) return;
+      var o = { t: t, c: Math.min(cnt(e.c), t), ms: fin(e.ms, 0, 0) };
+      if (typeof e.ts === 'number' && isFinite(e.ts)) o.ts = e.ts;
+      if (typeof e.lw === 'number' && isFinite(e.lw)) o.lw = e.lw;
+      out[k] = o;
+    });
+    return out;
+  }
+  function cleanDaily(m) {
+    var out = {};
+    if (!isObj(m)) return out;
+    Object.keys(m).forEach(function (k) {
+      var e = m[k]; if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isObj(e)) return;
+      var t = cnt(e.t); if (t) out[k] = { t: t, c: Math.min(cnt(e.c), t) };
+    });
+    return out;
+  }
+  function cleanWrong(a) {                           // [{key, spec, n, last, fix}] — each spec must still rebuild into a question
+    var out = [], seen = [], Q = RR.Q;
+    if (!Array.isArray(a)) return out;
+    a.forEach(function (w) {
+      if (!isObj(w) || !isObj(w.spec) || (w.spec.t !== 's' && w.spec.t !== 'c')) return;
+      var key = typeof w.key === 'string' ? w.key : '';
+      if (Q && Q.fromSpec) { try { key = Q.fromSpec(w.spec).key; } catch (e) { return; } }
+      var fix = cnt(w.fix);
+      if (!key || seen.indexOf(key) >= 0 || fix >= 2) return;
+      seen.push(key);
+      out.push({ key: key, spec: w.spec, n: Math.max(1, cnt(w.n, 1)), last: fin(w.last, 0, 0), fix: fix });
+    });
+    return out.slice(-MAX_WRONG);
+  }
+  function cleanHistory(a) {
+    var out = [];
+    if (!Array.isArray(a)) return out;
+    a.forEach(function (h) {
+      if (!isObj(h) || MODES.indexOf(h.mode) < 0) return;
+      out.push({
+        ts: fin(h.ts, 0, 0), mode: h.mode, level: typeof h.level === 'string' ? h.level : '', score: cnt(h.score), correct: cnt(h.correct),
+        total: cnt(h.total), acc: fin(h.acc, 0, 0, 1), avgMs: fin(h.avgMs, 0, 0), combo: cnt(h.combo), rank: typeof h.rank === 'string' ? h.rank : ''
+      });
+    });
+    return out.slice(-MAX_HISTORY);
+  }
+  function sanitize(d) {
+    var p = d.profile, r = d.records, dr = defaults().records, s = d.settings;
+    p.xp = cnt(p.xp); p.totalQuestions = cnt(p.totalQuestions); p.totalCorrect = Math.min(cnt(p.totalCorrect), p.totalQuestions);
+    p.totalPlays = cnt(p.totalPlays); p.bestCombo = cnt(p.bestCombo); p.totalTimeMs = fin(p.totalTimeMs, 0, 0); p.createdAt = fin(p.createdAt, Date.now(), 0);
+    ['byLevel', 'byDir', 'byFormat', 'byForm', 'byDenom', 'byBin'].forEach(function (k) { d[k] = cleanStat(d[k]); });
+    prune(d.byForm, MAX_FORMS);
+    d.daily = cleanDaily(d.daily);
+    d.wrong = cleanWrong(d.wrong);
+    d.history = cleanHistory(d.history);
+    Object.keys(dr).forEach(function (mode) {
+      if (!isObj(r[mode])) r[mode] = dr[mode];
+      Object.keys(dr[mode]).forEach(function (f) { r[mode][f] = fin(r[mode][f], dr[mode][f], 0, f === 'bestAcc' ? 1 : null); });
+    });
+    s.sound = typeof s.sound === 'boolean' ? s.sound : true;
+    s.anim = typeof s.anim === 'boolean' ? s.anim : true;
+    s.volume = fin(s.volume, 0.6, 0, 1);
+    s.timeLimit = LIMITS.indexOf(s.timeLimit) >= 0 ? s.timeLimit : 0;
+    s.difficulty = LEVELS.indexOf(s.difficulty) >= 0 ? s.difficulty : 'EASY';
+    s.format = FORMATS.indexOf(s.format) >= 0 ? s.format : 'choice';
+    return d;
+  }
+
+  // shallow-merge each known section so missing keys from older/partial saves get defaults, then validate every value
+  function merge(saved) {
+    var d = defaults();
+    if (!isObj(saved)) return d;
+    Object.keys(d).forEach(function (k) {
+      if (k === 'v') return;
+      if (isObj(d[k]) && isObj(saved[k])) {
+        Object.keys(d[k]).forEach(function (kk) {
+          if (isObj(d[k][kk]) && isObj(saved[k][kk])) d[k][kk] = Object.assign(d[k][kk], saved[k][kk]);
+          else if (saved[k][kk] !== undefined && saved[k][kk] !== null) d[k][kk] = saved[k][kk];
+        });
+        // free-form maps (byLevel, byForm, daily …) keep every saved key
+        Object.keys(saved[k]).forEach(function (kk) { if (!badKey(kk) && !(kk in d[k])) d[k][kk] = saved[k][kk]; });
+      } else if (Array.isArray(d[k]) && Array.isArray(saved[k])) d[k] = saved[k];
+    });
+    return sanitize(d);
+  }
+
+  function init() {
+    ls = probe(); persistent = !!ls;
+    var saved = read();
+    fresh = saved === null;
+    data = merge(saved);
+    return data;
+  }
+  function get() { return data || init(); }
+  function save() {
+    clearTimeout(timer); timer = null;
+    var s = JSON.stringify(get());
+    try { if (ls) ls.setItem(KEY, s); else mem = s; return true; }
+    catch (e) { mem = s; return false; }
+  }
+  function saveSoon() { if (timer) return; timer = setTimeout(save, 250); }
+
+  function reset() {          // learning data only — settings are kept
+    var keep = get().settings, d = defaults();
+    d.settings = keep; data = d; save(); return data;
+  }
+
+  /* --------------------------------------------------------------- helpers */
+  function today(ts) {
+    var d = new Date(ts || Date.now()), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function bump(map, key, correct, ms, ts) {
+    var e = map[key] || (map[key] = { t: 0, c: 0, ms: 0 });
+    e.t++; if (correct) e.c++; e.ms += ms; e.ts = ts;
+    if (!correct) e.lw = ts;
+    return e;
+  }
+  function prune(map, max) {
+    var keys = Object.keys(map);
+    if (keys.length <= max) return;
+    keys.sort(function (a, b) { return (map[a].ts || 0) - (map[b].ts || 0); });
+    keys.slice(0, keys.length - max).forEach(function (k) { delete map[k]; });
+  }
+
+  /** Record one answered question. res = { correct, ms, format:'choice'|'number'|'fraction', combo } */
+  function recordAnswer(q, res) {
+    var d = get(), p = d.profile, ts = Date.now(), ms = Math.min(Math.max(res.ms || 0, 0), MAX_MS), ok = !!res.correct;
+    p.totalQuestions++; if (ok) p.totalCorrect++; p.totalTimeMs += ms;
+    if (res.combo && res.combo > p.bestCombo) p.bestCombo = res.combo;
+    bump(d.byLevel, q.level, ok, ms, ts);
+    bump(d.byDir, q.dir, ok, ms, ts);
+    bump(d.byFormat, res.format || 'choice', ok, ms, ts);
+    bump(d.byForm, q.formKey, ok, ms, ts);
+    bump(d.byDenom, String(q.denom), ok, ms, ts);
+    bump(d.byBin, String(q.bin), ok, ms, ts);
+    prune(d.byForm, MAX_FORMS);
+    var day = d.daily[today(ts)] || (d.daily[today(ts)] = { t: 0, c: 0 });
+    day.t++; if (ok) day.c++;
+    Object.keys(d.daily).sort().slice(0, -DAILY_DAYS).forEach(function (k) { delete d.daily[k]; });
+
+    var i, w = d.wrong;
+    for (i = 0; i < w.length && w[i].key !== q.key; i++);
+    if (!ok) {
+      if (i < w.length) { w[i].n++; w[i].last = ts; w[i].fix = 0; }
+      else w.push({ key: q.key, spec: q.spec, n: 1, last: ts, fix: 0 });
+      if (w.length > MAX_WRONG) { w.sort(function (a, b) { return a.last - b.last; }); w.shift(); }
+    } else if (i < w.length) {
+      w[i].fix++;
+      if (w[i].fix >= 2) w.splice(i, 1);           // answered right twice in a row → mastered
+    }
+    saveSoon();
+  }
+
+  function addXp(n) {
+    var p = get().profile; p.xp += Math.max(0, Math.round(n)); saveSoon(); return p.xp;
+  }
+
+  /** Record a finished run. s = { mode, level, score, correct, total, avgMs, combo, rank, streak } */
+  function recordSession(s) {
+    var d = get(), r = d.records, flags = {};
+    d.profile.totalPlays++;
+    if (s.mode === 'timeAttack') {
+      var t = r.timeAttack; t.plays++;
+      if (s.score > t.best) { t.best = s.score; flags.newBest = true; }
+      if (s.combo > t.bestCombo) t.bestCombo = s.combo;
+      if (s.correct > t.bestCorrect) t.bestCorrect = s.correct;
+    } else if (s.mode === 'quickBattle') {
+      var b = r.quickBattle, acc = s.total ? s.correct / s.total : 0; b.plays++;
+      if (s.score > b.bestScore) { b.bestScore = s.score; flags.newBest = true; }
+      if (acc > b.bestAcc) b.bestAcc = acc;
+      if (s.correct === s.total && s.avgMs && (!b.bestAvgMs || s.avgMs < b.bestAvgMs)) b.bestAvgMs = s.avgMs;
+    } else if (s.mode === 'endless') {
+      var e = r.endless; e.plays++;
+      if (s.streak > e.bestStreak) { e.bestStreak = s.streak; flags.newBest = true; }
+      if (s.score > e.bestScore) e.bestScore = s.score;
+    } else if (s.mode === 'training') {
+      r.training.plays++; r.training.answered += s.total || 0;
+    }
+    d.history.push({
+      ts: Date.now(), mode: s.mode, level: s.level, score: s.score || 0, correct: s.correct || 0, total: s.total || 0,
+      acc: s.total ? s.correct / s.total : 0, avgMs: s.avgMs || 0, combo: s.combo || 0, rank: s.rank || ''
+    });
+    if (d.history.length > MAX_HISTORY) d.history.splice(0, d.history.length - MAX_HISTORY);
+    save();
+    return flags;
+  }
+
+  function accuracy(e) { return e && e.t ? e.c / e.t : null; }
+  function avgMs(e) { return e && e.t ? e.ms / e.t : null; }
+
+  RR.Store = {
+    KEY: KEY, init: init, get: get, save: save, saveSoon: saveSoon, reset: reset, defaults: defaults,
+    recordAnswer: recordAnswer, recordSession: recordSession, addXp: addXp,
+    accuracy: accuracy, avgMs: avgMs, today: today, _merge: merge,
+    isPersistent: function () { get(); return persistent; },
+    isFresh: function () { get(); return fresh; }
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* js/score.js */
+/*! RADIAN RUSH — score.js
+ *  XP / score awards, level curve, ranks.
+ *  Score is expressed in XP: base 100 + COMBO bonus (capped) + TIME bonus + DIFFICULTY bonus.
+ *  Wrong answers never reduce XP.
+ */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+
+  var BASE = 100, COMBO_STEP = 10, COMBO_CAP = 10, TIME_MAX = 50, MAX_LEVEL = 99;
+  var DIFF = { EASY: 0, NORMAL: 20, HARD: 40, EXTREME: 70, CHAOS: 100 };
+  var FAST_MS = { EASY: 1500, NORMAL: 2500, HARD: 4000, EXTREME: 6000, CHAOS: 8000 };   // full time bonus up to here
+  var SLOW_FACTOR = 3;                                                                    // zero bonus at FAST × 3
+  var FORMAT_MUL = { choice: 1, number: 1.7, fraction: 2 };
+
+  function comboBonus(combo) { return COMBO_STEP * Math.min(Math.max(combo - 1, 0), COMBO_CAP); }
+
+  function timeBonus(ms, level, format) {
+    var fast = (FAST_MS[level] || 3000) * (FORMAT_MUL[format] || 1), slow = fast * SLOW_FACTOR;
+    if (ms <= fast) return TIME_MAX;
+    if (ms >= slow) return 0;
+    return Math.round(TIME_MAX * (slow - ms) / (slow - fast));
+  }
+
+  /** award({ level, combo (including this answer), ms, format, mode }) → breakdown */
+  function award(o) {
+    var base = BASE, combo = comboBonus(o.combo || 1), diff = DIFF[o.level] || 0;
+    var time = o.mode === 'training' ? 0 : timeBonus(o.ms || 0, o.level, o.format);
+    return { base: base, combo: combo, time: time, diff: diff, total: base + combo + time + diff };
+  }
+
+  /* ----------------------------------------------------------------- levels */
+  function xpForLevel(L) { return 250 * (L - 1) * L; }            // total XP needed to reach level L
+  function levelFromXp(xp) {
+    xp = Math.max(0, xp || 0);
+    var L = Math.floor((1 + Math.sqrt(1 + 4 * xp / 250)) / 2);
+    while (L < MAX_LEVEL && xpForLevel(L + 1) <= xp) L++;
+    while (L > 1 && xpForLevel(L) > xp) L--;
+    return Math.min(L, MAX_LEVEL);
+  }
+  function progress(xp) {
+    var L = levelFromXp(xp), cur = xpForLevel(L), next = xpForLevel(L + 1);
+    if (L >= MAX_LEVEL) return { level: L, cur: cur, next: cur, into: 0, need: 0, frac: 1, maxed: true };
+    return { level: L, cur: cur, next: next, into: xp - cur, need: next - cur, frac: (xp - cur) / (next - cur), maxed: false };
+  }
+  var TITLES = [[1, 'ROOKIE'], [5, 'CADET'], [10, 'OPERATOR'], [20, 'VETERAN'], [30, 'ELITE'], [45, 'COMMANDER'], [60, 'RADIAN MASTER']];
+  function title(L) { var t = TITLES[0][1]; TITLES.forEach(function (x) { if (L >= x[0]) t = x[1]; }); return t; }
+
+  /* ------------------------------------------------------------------ ranks */
+  var PAR_TA = { EASY: 5000, NORMAL: 4200, HARD: 3200, EXTREME: 2200, CHAOS: 1500, MIX: 3500 };
+  var PAR_MS = { EASY: 3000, NORMAL: 4000, HARD: 6000, EXTREME: 9000, CHAOS: 12000, MIX: 5000 };
+  function rankTimeAttack(score, level) {
+    var r = score / (PAR_TA[level] || PAR_TA.MIX);
+    return r >= 1 ? 'S' : r >= 0.7 ? 'A' : r >= 0.45 ? 'B' : r >= 0.25 ? 'C' : 'D';
+  }
+  function rankQuickBattle(correct, total, avgMs, level, format) {
+    var acc = total ? correct / total : 0, par = (PAR_MS[level] || PAR_MS.MIX) * (FORMAT_MUL[format] || 1);
+    if (acc >= 1 && avgMs <= par) return 'S';
+    if (acc >= 0.9) return 'A';
+    if (acc >= 0.7) return 'B';
+    if (acc >= 0.5) return 'C';
+    return 'D';
+  }
+  function rankEndless(streak) { return streak >= 40 ? 'S' : streak >= 25 ? 'A' : streak >= 15 ? 'B' : streak >= 8 ? 'C' : 'D'; }
+
+  /** ENDLESS tier from the number of correct answers so far */
+  var ENDLESS_TIERS = [[0, 'EASY'], [6, 'NORMAL'], [14, 'HARD'], [24, 'EXTREME'], [36, 'CHAOS']];
+  function endlessLevel(correct) {
+    var lv = 'EASY'; ENDLESS_TIERS.forEach(function (t) { if (correct >= t[0]) lv = t[1]; }); return lv;
+  }
+
+  RR.Score = {
+    BASE: BASE, DIFF: DIFF, COMBO_CAP: COMBO_CAP, MAX_LEVEL: MAX_LEVEL, ENDLESS_TIERS: ENDLESS_TIERS,
+    comboBonus: comboBonus, timeBonus: timeBonus, award: award,
+    xpForLevel: xpForLevel, levelFromXp: levelFromXp, progress: progress, title: title,
+    rankTimeAttack: rankTimeAttack, rankQuickBattle: rankQuickBattle, rankEndless: rankEndless, endlessLevel: endlessLevel
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* js/adaptive.js */
+/*! RADIAN RUSH — adaptive.js
+ *  Adaptive question selection: weak directions / weak forms (π/6, 3π/4 …) are asked more often,
+ *  recent questions are not repeated, and the MIX level keeps the difficulty from staying too easy.
+ */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+  if (typeof require === 'function' && !RR.Q) require('./questions.js');
+  var Q = RR.Q, M = RR.Math, R = Q.rng;
+  var BASE_LEVELS = ['EASY', 'NORMAL', 'HARD', 'EXTREME'];
+
+  function clamp(x, lo, hi) { return Math.min(hi, Math.max(lo, x)); }
+  // smoothed error rate: `prior` pseudo-answers at 50 %
+  function errRate(e, prior) {
+    var t = e ? e.t : 0, w = e ? e.t - e.c : 0;
+    return (w + prior * 0.5) / (t + prior);
+  }
+
+  /** P(next question is degrees → radians) */
+  function dirProbability(stats) {
+    var a = errRate(stats.byDir.d2r, 4), b = errRate(stats.byDir.r2d, 4);
+    return clamp(0.5 + (a - b) * 0.9, 0.28, 0.72);
+  }
+
+  /* ------------------------------------------------ MIX (auto difficulty) */
+  function newSession(stats) {
+    var heat = 0;
+    BASE_LEVELS.forEach(function (lv, i) {
+      var e = stats && stats.byLevel && stats.byLevel[lv];
+      if (e && e.t >= 10 && e.c / e.t >= 0.85) heat = Math.max(heat, Math.min(3, i + 1) * 0.8);
+    });
+    return { heat: heat, recentLevels: [] };
+  }
+  function feedback(sess, correct) {
+    if (sess) sess.heat = clamp(sess.heat + (correct ? 0.22 : -0.45), 0, 3.6);
+  }
+  function chooseMixLevel(sess, rng) {
+    var levels = BASE_LEVELS.slice();
+    if (sess.heat > 3.2) levels.push('CHAOS');
+    var lv = R.wpick(rng, levels, function (l) {
+      var i = Q.LEVELS.indexOf(l);
+      return Math.exp(-Math.pow(i - sess.heat, 2) / 0.9) * (l === 'CHAOS' ? 0.6 : 1);
+    });
+    var last = sess.recentLevels.slice(-3), idx = levels.indexOf(lv);
+    // never serve a long run of the same too-easy level when the player is clearly beyond it
+    if (last.length === 3 && last.every(function (l) { return l === lv; }) && idx < levels.length - 1 && sess.heat > idx + 0.5) lv = levels[idx + 1];
+    return lv;
+  }
+
+  /* ---------------------------------------------------------- weighting */
+  function weightOf(q, stats, now) {
+    var w = 1, ef = stats.byForm[q.formKey], ed = stats.byDenom[String(q.denom)], i;
+    if (!ef || !ef.t) w *= 1.25;                                   // novelty
+    else {
+      var er = (ef.t - ef.c) / ef.t, conf = Math.min(1, ef.t / 3);
+      w *= 1 + 3 * er * conf;
+      if (ef.t >= 6 && er === 0) w *= 0.7;                         // well mastered
+      if (ef.lw && now - ef.lw < 600000) w *= 1.3;                 // missed in the last 10 min
+    }
+    if (ed && ed.t >= 3) w *= 1 + 1.5 * ((ed.t - ed.c) / ed.t);    // weak "π/6-type" denominators
+    for (i = 0; i < stats.wrong.length; i++) if (stats.wrong[i].key === q.key) { w *= 1.8; break; }
+    return Math.min(w, 12);
+  }
+  function windowFor(level, dir) {
+    var small = (level === 'EASY' || level === 'NORMAL' || level === 'HARD');
+    if (!small) return 8;
+    return dir === 'd2r' || dir === 'r2d' ? 4 : 6;
+  }
+
+  /** pick({ level:'EASY'..'CHAOS'|'MIX', dir:'d2r'|'r2d'|'random', stats, recent:[keys], window?:n, session, rng }) → Question
+   *  `window` widens the no-repeat window (a QUICK BATTLE passes 10 so nothing repeats inside one battle). */
+  function pick(o) {
+    var rng = o.rng || Math.random, stats = o.stats || RR.Store.get(), sess = o.session, now = Date.now();
+    var level = o.level === 'MIX' ? chooseMixLevel(sess || newSession(stats), rng) : (Q.LEVELS.indexOf(o.level) >= 0 ? o.level : 'EASY');
+    if (sess) { sess.recentLevels.push(level); if (sess.recentLevels.length > 6) sess.recentLevels.shift(); }
+    var pD = o.dir === 'd2r' ? 1 : (o.dir === 'r2d' ? 0 : dirProbability(stats));
+    var recent = (o.recent || []).slice(-Math.max(o.window || 0, windowFor(level, o.dir))), blocked = {};
+    recent.forEach(function (k) { blocked[k] = true; });
+
+    var cands = [], seen = {}, q, tries;
+    for (tries = 0; cands.length < 8 && tries < 60; tries++) {
+      q = Q.make({ level: level, dir: rng() < pD ? 'd2r' : 'r2d', rng: rng });
+      if (seen[q.key]) continue;
+      seen[q.key] = true;
+      if (!blocked[q.key]) cands.push(q);
+    }
+    if (!cands.length) {                                           // tiny pool: take the least recently asked
+      var best = null, bestAge = -1;
+      for (tries = 0; tries < 30; tries++) {
+        q = Q.make({ level: level, dir: rng() < pD ? 'd2r' : 'r2d', rng: rng });
+        var age = recent.length - recent.lastIndexOf(q.key);
+        if (age > bestAge) { best = q; bestAge = age; }
+      }
+      return best;
+    }
+    return R.wpick(rng, cands, function (c) { return weightOf(c, stats, now); });
+  }
+
+  /** Re-ask from the stored mistake list → Question | null */
+  function pickMistake(o) {
+    var rng = o.rng || Math.random, stats = o.stats || RR.Store.get(), now = Date.now();
+    var blocked = {}; (o.recent || []).slice(-3).forEach(function (k) { blocked[k] = true; });
+    var list = stats.wrong.filter(function (e) { return !blocked[e.key]; });
+    if (!list.length) list = stats.wrong.slice();
+    while (list.length) {
+      var e = R.wpick(rng, list, function (x) {
+        return (1 + Math.min(x.n, 5)) * (1 + 1 / (1 + (now - x.last) / 3600000)) * (x.fix > 0 ? 0.6 : 1);
+      });
+      try { return Q.fromSpec(e.spec); }
+      catch (err) { list.splice(list.indexOf(e), 1); var gi = stats.wrong.indexOf(e); if (gi >= 0) stats.wrong.splice(gi, 1); }
+    }
+    return null;
+  }
+
+  /* ------------------------------------------------------ stats insights */
+  function labelForm(key) {
+    var m = /^(d2r|r2d):(c:)?(-?\d+(?:\/\d+)?)$/.exec(key);
+    if (!m) return { dir: 'd2r', text: key };
+    return { dir: m[1], composite: !!m[2], text: M.radText(M.Frac.fromString(m[3])) };
+  }
+  function insights(stats) {
+    var out = { dir: null, forms: [], denoms: [] }, a = stats.byDir.d2r, b = stats.byDir.r2d;
+    if (a && b && a.t >= 5 && b.t >= 5) {
+      var pa = a.c / a.t, pb = b.c / b.t;
+      if (Math.abs(pa - pb) >= 0.08) out.dir = { weak: pa < pb ? 'd2r' : 'r2d', weakAcc: Math.min(pa, pb), otherAcc: Math.max(pa, pb) };
+    }
+    out.forms = Object.keys(stats.byForm).map(function (k) {
+      var e = stats.byForm[k], l = labelForm(k);
+      return { key: k, dir: l.dir, text: l.text, composite: l.composite, t: e.t, c: e.c, err: (e.t - e.c) / e.t };
+    }).filter(function (x) { return x.t >= 2 && x.err > 0; })
+      .sort(function (x, y) { return y.err - x.err || y.t - x.t; }).slice(0, 6);
+    out.denoms = Object.keys(stats.byDenom).map(function (k) {
+      var e = stats.byDenom[k];
+      return { denom: Number(k), t: e.t, c: e.c, err: (e.t - e.c) / e.t };
+    }).filter(function (x) { return x.t >= 4 && x.err > 0; })
+      .sort(function (x, y) { return y.err - x.err || y.t - x.t; }).slice(0, 4);
+    return out;
+  }
+
+  RR.Adaptive = {
+    pick: pick, pickMistake: pickMistake, newSession: newSession, feedback: feedback,
+    dirProbability: dirProbability, weightOf: weightOf, insights: insights, labelForm: labelForm
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* js/audio.js */
+/*! RADIAN RUSH — audio.js
+ *  Tiny WebAudio synth for sound effects. No audio files, no network.
+ *  Every call is wrapped so a missing/blocked AudioContext can never break the game.
+ */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+  var ctx = null, master = null, enabled = true, volume = 0.6;
+
+  function ensure() {
+    if (ctx) return ctx;
+    var AC = root.AudioContext || root.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = volume;
+      master.connect(ctx.destination);
+    } catch (e) { ctx = null; }
+    return ctx;
+  }
+  function unlock() {
+    var c = ensure();
+    if (c && c.state === 'suspended') { try { c.resume().catch(function () {}); } catch (e) { /* ignore */ } }
+  }
+
+  // one note: frequency (Hz), start offset (s), duration (s), waveform, peak gain, optional glide target
+  function tone(freq, at, dur, type, gain, glideTo) {
+    var c = ensure();
+    if (!c || !master) return;
+    var t0 = c.currentTime + at, osc = c.createOscillator(), g = c.createGain();
+    osc.type = type || 'square';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(gain, 0.0002), t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(master);
+    osc.start(t0); osc.stop(t0 + dur + 0.02);
+  }
+
+  var SFX = {
+    click: function () { tone(880, 0, 0.05, 'square', 0.10); },
+    select: function () { tone(660, 0, 0.06, 'triangle', 0.14); },
+    start: function () { tone(440, 0, 0.09, 'square', 0.14); tone(660, 0.09, 0.09, 'square', 0.14); tone(880, 0.18, 0.16, 'square', 0.16); },
+    correct: function (combo) {
+      var up = Math.min(Math.max((combo || 1) - 1, 0), 10) * 18;
+      tone(660 + up, 0, 0.08, 'square', 0.16); tone(990 + up, 0.07, 0.14, 'square', 0.16);
+    },
+    wrong: function () { tone(220, 0, 0.22, 'sawtooth', 0.16, 110); },
+    tick: function () { tone(1200, 0, 0.04, 'square', 0.08); },
+    levelup: function () {
+      [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.09, 0.18, 'square', 0.16); });
+    },
+    finish: function () { tone(784, 0, 0.12, 'triangle', 0.16); tone(659, 0.12, 0.12, 'triangle', 0.16); tone(523, 0.24, 0.3, 'triangle', 0.18); },
+    record: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, i * 0.08, 0.14, 'triangle', 0.16); }); }
+  };
+
+  function play(name, arg) {
+    if (!enabled) return;
+    try { if (SFX[name]) { unlock(); SFX[name](arg); } } catch (e) { /* never break the game */ }
+  }
+
+  RR.Audio = {
+    play: play, unlock: unlock,
+    setEnabled: function (on) { enabled = !!on; },
+    isEnabled: function () { return enabled; },
+    setVolume: function (v) {
+      volume = Math.min(1, Math.max(0, Number(v) || 0));
+      if (master) { try { master.gain.value = volume; } catch (e) { /* ignore */ } }
+    },
+    supported: function () { return !!(root.AudioContext || root.webkitAudioContext); }
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* js/ui.js */
+/*! RADIAN RUSH — ui.js : screen switching, dialogs, toast, effects, small DOM helpers */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+  var doc = root.document;
+  var UI = {};
+  var SCREENS = ['menu', 'setup', 'game', 'result', 'stats', 'settings'];
+  var hooks = {}, luTimer = null, toastTimer = null, dlg = null;
+
+  function byId(id) { return doc.getElementById(id); }
+  UI.$ = byId;
+  UI.qs = function (s, r) { return (r || doc).querySelector(s); };
+  UI.qsa = function (s, r) { return Array.prototype.slice.call((r || doc).querySelectorAll(s)); };
+  UI.animOn = function () { return !doc.body.classList.contains('anim-off'); };
+
+  /* -------------------------------------------------------------- formatting */
+  UI.esc = function (s) {
+    return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  };
+  UI.n = function (x) { return String(Math.round(Number(x) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+  UI.sec = function (ms) { return (ms / 1000).toFixed(1) + '秒'; };
+  UI.pct = function (r) { return Math.round((r || 0) * 100) + '%'; };
+  /** colour-code units in trusted, engine-generated HTML: π → cyan, ° → orange */
+  UI.colorize = function (html) {
+    return String(html).replace(/\u03c0/g, '<span class="pi">\u03c0</span>').replace(/\u00b0/g, '<span class="dg">\u00b0</span>');
+  };
+
+  /* ----------------------------------------------------------------- screens */
+  UI.current = null;
+  UI.onShow = function (name, fn) { hooks[name] = fn; };
+  UI.show = function (name) {
+    SCREENS.forEach(function (n) { var el = byId('screen-' + n); if (el) el.hidden = (n !== name); });
+    UI.current = name;
+    try { root.scrollTo(0, 0); } catch (e) { /* ignore */ }
+    var el = byId('screen-' + name);
+    // the new screen takes the focus so keyboard / screen-reader users start at its top. Not before the first user gesture:
+    // there is nothing to carry over yet, and an embedded (sandboxed) frame logs a policy violation for it.
+    var ua = root.navigator && root.navigator.userActivation;
+    if (el) { el.setAttribute('tabindex', '-1'); if (!ua || ua.hasBeenActive) { try { el.focus({ preventScroll: true }); } catch (e) { /* ignore */ } } }
+    if (hooks[name]) hooks[name]();
+  };
+
+  /* ----------------------------------------------------------------- effects */
+  UI.setAnim = function (on) {
+    doc.body.classList.toggle('anim-on', !!on);
+    doc.body.classList.toggle('anim-off', !on);
+  };
+  UI.flash = function (kind) {
+    var f = byId('flash'); if (!f) return;
+    f.className = 'flash'; void f.offsetWidth; f.className = 'flash ' + kind;
+  };
+  UI.pop = function (el) {
+    if (!el) return;
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  };
+  UI.restart = function (el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  UI.floater = function (text, cls, dx, dy) {
+    if (!UI.animOn()) return;
+    var layer = byId('floaters'), card = byId('qcard'); if (!layer || !card) return;
+    var r = card.getBoundingClientRect(), el = doc.createElement('div');
+    el.className = 'floater ' + (cls || '');
+    el.textContent = text;
+    el.style.left = (r.left + r.width / 2 + (dx || 0)) + 'px';
+    el.style.top = (r.top + r.height * 0.3 + (dy || 0)) + 'px';
+    layer.appendChild(el);
+    root.setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1150);
+  };
+  UI.levelUp = function (level, title, xp) {
+    var o = byId('overlay-levelup'); if (!o) return;
+    byId('lu-level').textContent = level;
+    byId('lu-title').textContent = title;
+    byId('lu-xp').textContent = '+' + UI.n(xp) + ' XP';
+    o.hidden = true; void o.offsetWidth; o.hidden = false;
+    root.clearTimeout(luTimer);
+    luTimer = root.setTimeout(function () { o.hidden = true; }, UI.animOn() ? 1900 : 1500);
+  };
+  UI.toast = function (msg, ms) {
+    var t = byId('toast'); if (!t) return;
+    t.textContent = msg; t.hidden = false;
+    root.clearTimeout(toastTimer);
+    toastTimer = root.setTimeout(function () { t.hidden = true; }, ms || 2400);
+  };
+
+  /* ------------------------------------------------------------------ dialog */
+  UI.isDialogOpen = function () { return !!dlg; };
+  /** UI.dialog({title, message, buttons:[{text,value,kind}], focus:index, escValue}) → Promise(value) */
+  UI.dialog = function (o) {
+    if (dlg) UI.closeDialog(o.escValue);
+    return new Promise(function (resolve) {
+      var back = byId('dialog'), actions = byId('dlg-actions');
+      byId('dlg-title').textContent = o.title || '';
+      byId('dlg-msg').textContent = o.message || '';
+      actions.textContent = '';
+      var btns = (o.buttons || [{ text: 'OK', value: true, kind: 'primary' }]).map(function (b) {
+        var el = doc.createElement('button');
+        el.type = 'button'; el.className = 'btn' + (b.kind ? ' ' + b.kind : ''); el.textContent = b.text; el.setAttribute('data-value', String(b.value));
+        el.addEventListener('click', function () { UI.closeDialog(b.value); });
+        actions.appendChild(el);
+        return el;
+      });
+      function onKey(e) {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); UI.closeDialog(o.escValue); }
+        else if (e.key === 'Tab') {
+          var i = btns.indexOf(doc.activeElement), n = btns.length;
+          e.preventDefault();
+          btns[(i + (e.shiftKey ? -1 : 1) + n) % n].focus();
+        }
+      }
+      dlg = { resolve: resolve, prev: doc.activeElement, onKey: onKey, back: back };
+      back.addEventListener('keydown', onKey);
+      back.hidden = false;
+      btns[o.focus === undefined ? btns.length - 1 : o.focus].focus();
+    });
+  };
+  UI.closeDialog = function (value) {
+    if (!dlg) return;
+    var d = dlg; dlg = null;
+    d.back.hidden = true;
+    d.back.removeEventListener('keydown', d.onKey);
+    if (d.prev && d.prev.focus && doc.body.contains(d.prev)) { try { d.prev.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    d.resolve(value);
+  };
+  UI.confirm = function (o) {
+    return UI.dialog({
+      title: o.title, message: o.message, escValue: false, focus: o.danger ? 0 : 1,
+      buttons: [{ text: o.cancelText || 'キャンセル', value: false }, { text: o.okText || 'OK', value: true, kind: o.danger ? 'danger' : 'primary' }]
+    });
+  };
+
+  /* -------------------------------------------------------------------- chips */
+  UI.setChip = function (group, value) {
+    UI.qsa('.chip', group).forEach(function (c) { c.setAttribute('aria-pressed', String(c.getAttribute('data-value') === String(value))); });
+  };
+  UI.chipValue = function (group) {
+    var c = UI.qs('.chip[aria-pressed="true"]', group); return c ? c.getAttribute('data-value') : null;
+  };
+  UI.bindChips = function (group, fn) {
+    group.addEventListener('click', function (e) {
+      var c = e.target.closest ? e.target.closest('.chip') : null;
+      if (!c || !group.contains(c)) return;
+      UI.setChip(group, c.getAttribute('data-value'));
+      fn(c.getAttribute('data-value'), c);
+    });
+  };
+
+  /* --------------------------------------------------------------- angle dial */
+  function pt(deg, r) { var t = deg * Math.PI / 180; return [50 + r * Math.cos(t), 50 - r * Math.sin(t)]; }
+  /** draws the angle (Frac degrees, may be negative / over 360) as a sector. Pass null to clear. */
+  UI.renderDial = function (el, angle) {
+    el.textContent = '';
+    if (!angle) return;
+    var deg = angle.toNumber(), abs = Math.abs(deg), turns = Math.floor(abs / 360 + 1e-9);
+    var rem = (abs - turns * 360) * (deg < 0 ? -1 : 1);
+    var h = '<svg viewBox="0 0 100 100" focusable="false"><circle class="dial-ring" cx="50" cy="50" r="40"/>' +
+      '<line class="dial-axis" x1="6" y1="50" x2="94" y2="50"/><line class="dial-axis" x1="50" y1="6" x2="50" y2="94"/>';
+    for (var i = 0; i < Math.min(turns, 3); i++) h += '<circle class="dial-turn" cx="50" cy="50" r="' + (44 + i * 2.6) + '"/>';
+    if (Math.abs(rem) > 0.01) {
+      var e = pt(rem, 40), large = Math.abs(rem) > 180 ? 1 : 0, sweep = rem < 0 ? 1 : 0;
+      h += '<path class="dial-arc sweep" pathLength="100" d="M90 50A40 40 0 ' + large + ' ' + sweep + ' ' + e[0].toFixed(2) + ' ' + e[1].toFixed(2) + '"/>';
+      var he = pt(rem, 42);
+      h += '<line class="dial-hand sweep-hand" style="--from:' + rem.toFixed(1) + 'deg" x1="50" y1="50" x2="' + he[0].toFixed(2) + '" y2="' + he[1].toFixed(2) + '"/>';
+    } else {
+      h += '<line class="dial-hand" x1="50" y1="50" x2="92" y2="50"/>';
+    }
+    h += '<circle class="dial-dot" cx="50" cy="50" r="2.6"/></svg>';
+    el.innerHTML = h;
+  };
+
+  RR.UI = UI;
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* js/input.js */
+/*! RADIAN RUSH — input.js : answer widgets (4 choices / number box / numerator-denominator boxes + keypad) */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+  var doc = root.document, UI = RR.UI;
+  var Input = { format: null };
+  var el = {}, handlers = null, focusEl = null, afterP = false, ready = false, locked = false, allowPi = true;
+  var ALLOWED = /[^0-9.\u03c0+\-\u2212*\/\u00d7\u00f7()\u00b0 ]/g;
+  var KEYS = [
+    ['7', '8', '9', 'bs'], ['4', '5', '6', 'pi'], ['1', '2', '3', 'minus'], ['0', '.', 'slash', 'enter']
+  ];
+
+  function sanitize(v) {
+    var s = String(v);
+    try { s = s.normalize('NFKC'); } catch (e) { /* ignore */ }
+    return s.replace(/pi/gi, '\u03c0').replace(/[\u30fc\u2010-\u2015]/g, '-').replace(ALLOWED, '');
+  }
+  function inputs() { return Input.format === 'fraction' ? [el.num, el.den] : [el.single]; }
+  function activeInput() { return focusEl && inputs().indexOf(focusEl) >= 0 ? focusEl : inputs()[0]; }
+
+  function insertAt(inp, text) {
+    var s = inp.selectionStart == null ? inp.value.length : inp.selectionStart, e = inp.selectionEnd == null ? s : inp.selectionEnd;
+    if (inp.value.length - (e - s) + text.length > inp.maxLength && inp.maxLength > 0) return;
+    inp.value = inp.value.slice(0, s) + text + inp.value.slice(e);
+    var p = s + text.length;
+    try { inp.setSelectionRange(p, p); } catch (x) { /* ignore */ }
+    Input.message('');
+  }
+  function backspace(inp) {
+    if (Input.format === 'fraction' && inp === el.den && inp.value === '') {          // same as the Backspace key: step back into the numerator
+      try { el.num.focus({ preventScroll: true }); el.num.setSelectionRange(el.num.value.length, el.num.value.length); } catch (x) { /* ignore */ }
+      return;
+    }
+    var s = inp.selectionStart == null ? inp.value.length : inp.selectionStart, e = inp.selectionEnd == null ? s : inp.selectionEnd;
+    if (s === e) { if (s === 0) return; s -= 1; }
+    inp.value = inp.value.slice(0, s) + inp.value.slice(e);
+    try { inp.setSelectionRange(s, s); } catch (x) { /* ignore */ }
+    Input.message('');
+  }
+
+  function bindField(inp) {
+    inp.addEventListener('focus', function () { focusEl = inp; });
+    inp.addEventListener('input', function (ev) {
+      if (ev.isComposing) return;
+      var pos = inp.selectionStart == null ? inp.value.length : inp.selectionStart;
+      var clean = sanitize(inp.value);
+      if (clean !== inp.value) {
+        var np = sanitize(inp.value.slice(0, pos)).length;
+        inp.value = clean;
+        try { inp.setSelectionRange(np, np); } catch (x) { /* ignore */ }
+      }
+      Input.message('');
+    });
+    inp.addEventListener('compositionend', function () { inp.dispatchEvent(new root.Event('input', { bubbles: true })); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var k = e.key, frac = Input.format === 'fraction';
+      if ((k === 'p' || k === 'P') && allowPi) { e.preventDefault(); insertAt(inp, '\u03c0'); afterP = true; return; }
+      if ((k === 'i' || k === 'I') && afterP) { e.preventDefault(); afterP = false; return; }
+      afterP = false;
+      if (frac && k === 'Tab') { e.preventDefault(); (inp === el.num ? el.den : el.num).focus(); return; }
+      if (frac && (k === 'ArrowUp' || k === 'ArrowDown')) { e.preventDefault(); (k === 'ArrowDown' ? el.den : el.num).focus(); return; }
+      if (frac && k === '/' && inp === el.num) { e.preventDefault(); el.den.focus(); return; }
+      if (frac && k === 'Backspace' && inp === el.den && inp.value === '') { e.preventDefault(); el.num.focus(); }
+    });
+  }
+
+  function buildKeypad() {
+    var pad = el.keypad, labels = { bs: '\u232b', pi: '\u03c0', minus: '\u2212', slash: '/', enter: '回答' };
+    pad.textContent = '';
+    KEYS.forEach(function (row) {
+      row.forEach(function (k) {
+        var b = doc.createElement('button');
+        b.type = 'button'; b.className = 'btn' + (k === 'pi' ? ' k-pi' : '') + (k === 'enter' ? ' primary' : '');
+        b.setAttribute('data-k', k); b.textContent = labels[k] || k;
+        if (k === 'bs') b.setAttribute('aria-label', '1文字削除');
+        if (k === 'minus') b.setAttribute('aria-label', 'マイナス');
+        pad.appendChild(b);
+      });
+    });
+    pad.addEventListener('pointerdown', function (e) { e.preventDefault(); });       // keep focus in the field
+    pad.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-k]') : null; if (!b || locked) return;
+      var k = b.getAttribute('data-k'), inp = activeInput();
+      if (k === 'enter') return Input.submit();
+      if (k === 'bs') backspace(inp);
+      else if (k === 'pi') { if (allowPi) insertAt(inp, '\u03c0'); }
+      else if (k === 'minus') insertAt(inp, '-');
+      else if (k === 'slash') {
+        if (Input.format !== 'fraction') insertAt(inp, '/');
+        else { if (inp === el.num) { try { el.den.focus({ preventScroll: true }); } catch (x) { /* ignore */ } } return; }   // "/" jumps to the denominator box (and must not hand focus back to the numerator)
+      }
+      else insertAt(inp, k);
+      try { activeInput().focus({ preventScroll: true }); } catch (x) { /* ignore */ }      // whichever box owns the focus now (⌫ may have stepped back)
+    });
+  }
+
+  Input.init = function () {
+    if (ready) return; ready = true;
+    ['choices', 'entry-number', 'num-input', 'entry-fraction', 'frac-num', 'frac-den', 'keypad', 'entry-msg'].forEach(function (id) { el[id] = UI.$(id); });
+    el.single = el['num-input']; el.num = el['frac-num']; el.den = el['frac-den']; el.keypad = el.keypad; el.msg = el['entry-msg'];
+    el.fnum = el['entry-number']; el.ffrac = el['entry-fraction']; el.choices = el.choices;
+    [el.single, el.num, el.den].forEach(bindField);
+    [el.fnum, el.ffrac].forEach(function (f) {
+      f.addEventListener('submit', function (e) { e.preventDefault(); Input.submit(); });
+      f.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('button[data-insert],button[data-action]')) e.preventDefault(); });
+      f.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('button') : null; if (!b || locked) return;
+        var inp = activeInput();
+        if (b.hasAttribute('data-insert')) { if (allowPi) { insertAt(inp, b.getAttribute('data-insert')); inp.focus(); } }
+        else if (b.getAttribute('data-action') === 'sign') {
+          var v = el.num.value;
+          el.num.value = /^[-\u2212]/.test(v) ? v.replace(/^[-\u2212]/, '') : '-' + v;
+          el.num.focus(); Input.message('');
+        }
+      });
+    });
+    el.choices.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.choice') : null;
+      if (b && !b.disabled && handlers && handlers.onChoice) handlers.onChoice(Number(b.getAttribute('data-i')));
+    });
+    buildKeypad();
+  };
+
+  /** mount(q, format, options, { onChoice(i), onSubmit(input) }) */
+  Input.mount = function (q, format, options, h) {
+    Input.init();
+    handlers = h; locked = false; Input.format = format; Input.options = options || [];
+    allowPi = q.ansUnit === 'rad';
+    el.choices.textContent = ''; el.msg.textContent = '';
+    el.choices.hidden = format !== 'choice';
+    el.fnum.hidden = format !== 'number';
+    el.ffrac.hidden = format !== 'fraction';
+    var touch = !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches) || (root.innerWidth || 1024) <= 720;
+    el.keypad.hidden = format === 'choice' || !touch;
+    doc.body.classList.toggle('kp-on', !el.keypad.hidden);     // keypad replaces the inline π / 回答 buttons
+    UI.qsa('[data-insert]', doc).forEach(function (b) { b.disabled = !allowPi; });
+    UI.qsa('.k-pi', el.keypad).forEach(function (b) { b.disabled = !allowPi; });
+    if (format === 'choice') {
+      Input.options.forEach(function (o, i) {
+        var b = doc.createElement('button');
+        b.type = 'button'; b.className = 'choice'; b.setAttribute('data-i', String(i));
+        b.setAttribute('aria-label', (i + 1) + '番 ' + o.text);
+        b.innerHTML = '<span class="ck">' + (i + 1) + '</span><span class="ct">' + UI.colorize(o.html) + '</span>';
+        el.choices.appendChild(b);
+      });
+    } else {
+      el.single.value = el.num.value = el.den.value = '';
+      el.single.disabled = el.num.disabled = el.den.disabled = false;
+      el.single.placeholder = allowPi ? '例 3π/4' : '例 135';
+      el.num.placeholder = '分子'; el.den.placeholder = '分母';
+      focusEl = format === 'fraction' ? el.num : el.single;
+      try { focusEl.focus({ preventScroll: true }); } catch (x) { /* ignore */ }
+    }
+  };
+
+  Input.hide = function () { if (!ready) return; el.choices.hidden = el.fnum.hidden = el.ffrac.hidden = el.keypad.hidden = true; el.msg.textContent = ''; doc.body.classList.remove('kp-on'); };
+  Input.message = function (t) { if (ready) el.msg.textContent = t || ''; };
+  Input.isInput = function () { return Input.format === 'number' || Input.format === 'fraction'; };
+  Input.focus = function () { if (Input.isInput() && !locked) { try { activeInput().focus({ preventScroll: true }); } catch (x) { /* ignore */ } } };
+  Input.value = function () {
+    return Input.format === 'fraction' ? { kind: 'frac', num: el.num.value, den: el.den.value } : { kind: 'text', text: el.single.value };
+  };
+  Input.submit = function () {
+    if (locked || !handlers || !Input.isInput()) return;
+    handlers.onSubmit(Input.value());
+  };
+  Input.choose = function (i) {
+    if (locked || Input.format !== 'choice' || !handlers || i < 0 || i >= Input.options.length) return;
+    handlers.onChoice(i);
+  };
+  /** lock after an answer; info = { selected, correct } indexes for choice format */
+  Input.lock = function (info) {
+    locked = true;
+    el.single.disabled = el.num.disabled = el.den.disabled = true;
+    if (Input.format === 'choice') {
+      UI.qsa('.choice', el.choices).forEach(function (b, i) {
+        b.disabled = true;
+        if (i === info.correct) b.classList.add('is-correct');
+        else if (i === info.selected) b.classList.add('is-wrong');
+        else b.classList.add('is-dim');
+      });
+    } else { el.keypad.hidden = true; }
+  };
+  Input.isLocked = function () { return locked; };
+
+  RR.Input = Input;
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* js/game.js */
+/*! RADIAN RUSH — game.js : the four game modes (session state machine) */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+  var doc = root.document, UI = RR.UI, Input = RR.Input, Q = RR.Q, Store = RR.Store, Score = RR.Score;
+  var Adaptive = RR.Adaptive, Audio = RR.Audio, Choices = RR.Choices, Explain = RR.Explain;
+  var G = {};
+  var S = null, tickT = null;
+
+  var TA_MS = 60000, QB_COUNT = 10, NEXT_LOCK_MS = 260;
+  var AUTO_MS = { timeAttack: 380, quickBattle: 700, endless: 650 };
+  var MODE_LABEL = { timeAttack: 'TIME ATTACK', quickBattle: 'QUICK BATTLE', training: 'TRAINING', endless: 'ENDLESS' };
+  var DIR_LABEL = { d2r: '度数法 → 弧度法', r2d: '弧度法 → 度数法' };
+  function now() { return root.performance && root.performance.now ? root.performance.now() : Date.now(); }
+  function $(id) { return UI.$(id); }
+
+  /* ================================================================ start */
+  G.lastCfg = null;
+  G.start = function (cfg) {
+    G.halt();
+    var st = Store.get().settings;
+    G.lastCfg = cfg;
+    S = {
+      cfg: cfg, mode: cfg.mode, state: 'idle', q: null, qFormat: 'choice', options: null,
+      timeLimit: (cfg.mode === 'quickBattle' || cfg.mode === 'endless') ? (st.timeLimit || 0) * 1000 : 0,
+      qStart: 0, taEndsAt: 0, taPausedAt: 0, lastAnswerAt: 0, pendingEnd: null, over: false,
+      score: 0, xp: 0, combo: 0, maxCombo: 0, correct: 0, total: 0, asked: 0, times: [], misses: [],
+      recent: [], requeue: [], adaptive: Adaptive.newSession(Store.get()), autoT: null, cdT: null, lastSec: -1,
+      startXp: Store.get().profile.xp
+    };
+    $('hud-mode').textContent = MODE_LABEL[cfg.mode] + (cfg.review ? ' 復習' : '');
+    $('hud-level').textContent = cfg.mode === 'endless' ? 'EASY' : (cfg.level || 'MIX');
+    $('hud-time-k').textContent = cfg.mode === 'timeAttack' || S.timeLimit ? 'TIME' : '経過';
+    $('hud-prog-k').textContent = cfg.mode === 'timeAttack' ? '正解' : (cfg.mode === 'endless' ? '連続正解' : '問題');
+    $('hud-time').textContent = cfg.mode === 'timeAttack' ? (TA_MS / 1000).toFixed(1) : '0.0';
+    hideFeedback();
+    $('qcard').classList.remove('is-correct', 'is-wrong');
+    UI.show('game');
+    updateHud();
+    if (cfg.mode === 'timeAttack') countdown(); else nextQuestion();
+  };
+
+  function countdown() {
+    var seq = ['3', '2', '1', 'GO!'], i = 0, p = $('q-prompt');
+    S.state = 'countdown';
+    Input.hide();
+    $('qdial').textContent = ''; $('q-dir').textContent = 'READY'; $('q-note').hidden = true; $('q-task').textContent = '';
+    $('keyhint').textContent = 'Esc メニュー';
+    (function step() {
+      if (!S || S.state !== 'countdown') return;
+      p.classList.remove('long'); p.textContent = seq[i];
+      Audio.play(i < 3 ? 'tick' : 'start');
+      if (++i < seq.length) S.cdT = root.setTimeout(step, 600);
+      else S.cdT = root.setTimeout(function () { if (S && S.state === 'countdown') { S.taEndsAt = now() + TA_MS; nextQuestion(); } }, 450);
+    })();
+  }
+
+  /* ============================================================== questions */
+  function pickQuestion() {
+    var stats = Store.get(), q = null, i, level = S.cfg.level;
+    if (S.cfg.review) return Adaptive.pickMistake({ stats: stats, recent: S.recent });
+    for (i = 0; i < S.requeue.length; i++) {
+      if (S.requeue[i].due <= S.asked) {
+        var r = S.requeue.splice(i, 1)[0];
+        try { q = Q.fromSpec(r.spec); q.retry = true; return q; } catch (e) { q = null; }
+      }
+    }
+    if (S.mode === 'endless') {
+      level = Score.endlessLevel(S.correct);
+      var li = Q.LEVELS.indexOf(level);
+      if (li > 0 && Math.random() < 0.2) level = Q.LEVELS[li - 1];
+    }
+    return Adaptive.pick({ level: level, dir: S.cfg.dir, stats: stats, recent: S.recent, session: S.adaptive, window: S.mode === 'quickBattle' ? QB_COUNT : 0 });
+  }
+
+  function chooseFormat() {
+    var f = S.cfg.format;
+    if (f !== 'mix') return f;
+    var r = Math.random();
+    return r < 0.5 ? 'choice' : (r < 0.75 ? 'number' : 'fraction');
+  }
+
+  function nextQuestion() {
+    if (!S || S.over) return;
+    var q = pickQuestion();
+    if (!q) return G.quit('復習できる間違いはもうありません。全問克服です！');
+    S.q = q; S.asked++;
+    S.recent.push(q.key); if (S.recent.length > 16) S.recent.shift();
+    S.qFormat = chooseFormat();
+    S.options = S.qFormat === 'choice' ? Choices.make(q) : null;
+    S.state = 'answering';                       // before rendering, so the HUD already counts this question
+    S.qStart = now();
+    renderQuestion();
+    startTick();
+  }
+
+  function renderQuestion() {
+    var q = S.q, card = $('qcard'), p = $('q-prompt'), note = $('q-note'), text = null;
+    card.classList.remove('is-correct', 'is-wrong', 'shake');
+    p.innerHTML = UI.colorize(q.promptHTML);
+    p.classList.toggle('long', q.kind === 'composite' || q.promptText.length > 10);
+    $('q-task').textContent = q.task;
+    $('q-dir').textContent = DIR_LABEL[q.dir];
+    if (q.retry) text = '再出題';
+    else if (q.kind === 'composite') text = '合成問題';
+    else if (q.spec.m > 1 && !q.coef.isZero()) text = '約分が必要';
+    else if (q.tags.indexOf('over360') >= 0) text = '360°超';
+    else if (q.tags.indexOf('neg') >= 0) text = '負の角';
+    else if (q.tags.indexOf('decimal') >= 0) text = '小数';
+    note.hidden = !text; note.textContent = text || '';
+    UI.renderDial($('qdial'), q.kind === 'simple' ? q.angle : null);
+    $('hud-level').textContent = q.level;
+    hideFeedback();
+    Input.mount(q, S.qFormat, S.options, { onChoice: onChoice, onSubmit: onSubmit });
+    $('keyhint').textContent = S.qFormat === 'choice' ? '1–4 選択　Esc メニュー'
+      : (S.qFormat === 'fraction' ? 'Enter 回答　Tab 分子と分母の切替　π はボタンか P キー　Esc メニュー' : 'Enter 回答　π はボタンか P キー　Esc メニュー');
+    updateHud();
+  }
+
+  /* ================================================================= timing */
+  function startTick() { stopTick(); tickT = root.setInterval(tick, 50); tick(); }
+  function stopTick() { if (tickT) { root.clearInterval(tickT); tickT = null; } }
+
+  function setTimeHud(sec, frac, low) {
+    $('hud-time').textContent = sec.toFixed(1);
+    $('timebar').classList.remove('off'); $('timebar').classList.toggle('low', !!low);
+    $('timebar-fill').style.setProperty('--p', String(Math.max(0, Math.min(1, frac))));
+    $('gauge-time').classList.toggle('low', !!low);
+  }
+  function tick() {
+    if (!S || S.over) return;
+    var t = now(), st = S.state;
+    if (S.mode === 'timeAttack' && (st === 'answering' || st === 'flash')) {
+      var left = Math.max(0, S.taEndsAt - t);
+      setTimeHud(left / 1000, left / TA_MS, left <= 10000);
+      var sec = Math.ceil(left / 1000);
+      if (left <= 5000 && sec !== S.lastSec && left > 0) { S.lastSec = sec; Audio.play('tick'); }
+      if (left <= 0) return finish('timeup');
+    }
+    if (st === 'answering' && S.mode !== 'timeAttack') {
+      if (S.timeLimit) {
+        var ql = Math.max(0, S.qStart + S.timeLimit - t);
+        setTimeHud(ql / 1000, ql / S.timeLimit, ql <= 3000);
+        if (ql <= 0) return answerTimeout();
+      } else {
+        $('hud-time').textContent = ((t - S.qStart) / 1000).toFixed(1);
+        $('timebar').classList.add('off');
+      }
+    }
+    if (S.mode === 'timeAttack' && st === 'answering') $('timebar').classList.remove('off');
+  }
+
+  /* ================================================================= answer */
+  function describe(inp) {
+    return inp.kind === 'frac' ? (inp.num.trim() + (inp.den.trim() ? ' / ' + inp.den.trim() : '')) : inp.text.trim();
+  }
+  function onChoice(i) {
+    if (!S || S.state !== 'answering') return;
+    var o = S.options[i];
+    resolve(!!o.correct, { selected: i, given: o.text });
+  }
+  function onSubmit(inp) {
+    if (!S || S.state !== 'answering') return;
+    var r = Q.check(S.q, inp);
+    if (r.status === 'invalid') {
+      Input.message(r.message);
+      if (UI.animOn()) UI.restart($('entry-msg'), 'shake');
+      return;
+    }
+    resolve(r.status === 'correct', { given: describe(inp) });
+  }
+  function answerTimeout() { resolve(false, { timeout: true, given: '' }); }
+
+  function resolve(correct, info) {
+    var t = now(), ms = t - S.qStart, q = S.q, award = null, before = Score.levelFromXp(Store.get().profile.xp);
+    S.state = correct ? 'flash' : 'feedback';
+    S.lastAnswerAt = t; S.total++; S.times.push(ms);
+    if (correct) {
+      S.correct++; S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
+      award = Score.award({ level: q.level, combo: S.combo, ms: ms, format: S.qFormat, mode: S.mode });
+      S.score += award.total; S.xp += award.total;
+      Store.addXp(award.total);
+    } else {
+      S.combo = 0;
+      S.misses.push({ q: q, given: info.given || '', timeout: !!info.timeout });
+      if (S.mode === 'training' && S.cfg.requeue && !S.cfg.review) S.requeue.push({ spec: q.spec, due: S.asked + 3 + Math.floor(Math.random() * 3) });
+      if (S.mode === 'timeAttack') S.taPausedAt = t;
+    }
+    Store.recordAnswer(q, { correct: correct, ms: ms, format: S.qFormat, combo: S.combo });
+    Adaptive.feedback(S.adaptive, correct);
+
+    var correctIdx = S.options ? S.options.findIndex(function (o) { return o.correct; }) : -1;
+    Input.lock({ selected: info.selected, correct: correctIdx });
+    var card = $('qcard');
+    card.classList.remove('is-correct', 'is-wrong');
+    card.classList.add(correct ? 'is-correct' : 'is-wrong');
+    UI.flash(correct ? 'ok' : 'ng');
+    if (!correct) UI.restart(card, 'shake');
+    Audio.play(correct ? 'correct' : 'wrong', S.combo);
+    updateHud(true, correct);
+
+    if (S.mode === 'endless' && !correct) S.pendingEnd = 'gameover';
+    if (S.mode === 'quickBattle' && S.total >= QB_COUNT) S.pendingEnd = 'complete';
+
+    var after = Score.levelFromXp(Store.get().profile.xp);
+    if (after > before) { UI.levelUp(after, Score.title(after), S.xp); Audio.play('levelup'); }
+
+    if (correct) {
+      UI.floater('+' + UI.n(award.total), '', 0, 0);
+      if (S.combo >= 2) UI.floater('COMBO ×' + S.combo, 'combo', 0, 38);
+      if (award.time > 0) UI.floater('TIME BONUS +' + award.time, 'time', 0, 68);
+    }
+    if (correct && S.mode !== 'training') {
+      S.autoT = root.setTimeout(function () { advance(); }, AUTO_MS[S.mode] || 500);
+    } else {
+      showFeedback(correct, award, info);
+    }
+  }
+
+  /* ============================================================== feedback */
+  function showFeedback(correct, award, info) {
+    var q = S.q, fb = $('feedback'), ex = Explain.explain(q);
+    fb.className = 'feedback ' + (correct ? 'ok' : 'ng'); fb.hidden = false;
+    $('fb-verdict').textContent = correct ? 'CORRECT' : (info.timeout ? 'TIME OUT' : 'WRONG');
+    $('fb-bonus').textContent = award
+      ? '+' + UI.n(award.total) + '　基本' + award.base + (award.combo ? '　コンボ+' + award.combo : '') + (award.time ? '　タイム+' + award.time : '') + (award.diff ? '　難易度+' + award.diff : '')
+      : '';
+    $('fb-answer').innerHTML = UI.colorize(q.answerHTML);
+    var y = $('fb-yours');
+    y.textContent = !correct && info.given ? '　あなたの回答　' + info.given : '';
+    var ol = $('fb-steps'); ol.textContent = '';
+    ex.lines.forEach(function (ln) { var li = doc.createElement('li'); li.textContent = ln; ol.appendChild(li); });
+    $('btn-next').innerHTML = (S.pendingEnd ? '結果を見る' : '次の問題') + '<span class="kbd-hint">（Space）</span>';
+    $('keyhint').textContent = 'Space か Enter で次へ　Esc メニュー';
+    try { fb.scrollIntoView({ block: 'nearest', behavior: 'auto' }); } catch (e) { /* ignore */ }
+  }
+  function hideFeedback() {
+    var fb = $('feedback'); if (!fb) return;
+    fb.hidden = true;
+    var b = $('btn-next'); if (b && doc.activeElement === b) b.blur();
+  }
+
+  function advance() {
+    if (!S || S.over) return;
+    root.clearTimeout(S.autoT);
+    if (S.state !== 'feedback' && S.state !== 'flash') return;
+    if (S.state === 'feedback' && S.mode === 'timeAttack') S.taEndsAt += now() - S.taPausedAt;
+    hideFeedback();
+    if (S.pendingEnd) return finish(S.pendingEnd);
+    nextQuestion();
+  }
+  G.next = function (fromUser) {
+    if (!S) return;
+    if (fromUser && now() - S.lastAnswerAt < NEXT_LOCK_MS) return;
+    advance();
+  };
+
+  /* =============================================================== HUD */
+  function updateHud(popScore, correct) {
+    if (!S) return;
+    $('hud-score').textContent = UI.n(S.score);
+    $('hud-combo').textContent = String(S.combo);
+    $('hud-combo').parentNode.classList.toggle('hot', S.combo >= 3);
+    $('hud-prog').textContent = S.mode === 'timeAttack' || S.mode === 'endless' ? String(S.correct)
+      : (S.mode === 'quickBattle' ? Math.min(S.total + (S.state === 'answering' || S.state === 'idle' ? 1 : 0), QB_COUNT) + '/' + QB_COUNT : String(S.asked || 1));
+    if (popScore && correct) { UI.pop($('hud-score')); if (S.combo >= 2) UI.pop($('hud-combo')); }
+  }
+
+  /* =============================================================== finish */
+  function summarize(reason) {
+    var sum = S.times.reduce(function (a, b) { return a + b; }, 0), avg = S.times.length ? sum / S.times.length : 0;
+    var lv = S.cfg.level || 'MIX', rank = '';
+    if (S.mode === 'timeAttack') rank = Score.rankTimeAttack(S.score, lv);
+    else if (S.mode === 'quickBattle') rank = Score.rankQuickBattle(S.correct, S.total, avg, lv, S.cfg.format);
+    else if (S.mode === 'endless') rank = Score.rankEndless(S.correct);
+    return { mode: S.mode, reason: reason, level: S.mode === 'endless' ? 'AUTO' : lv, score: S.score, xp: S.xp, correct: S.correct, total: S.total,
+      acc: S.total ? S.correct / S.total : 0, avgMs: avg, combo: S.maxCombo, streak: S.correct, rank: rank, misses: S.misses.slice(), startXp: S.startXp, endXp: Store.get().profile.xp, cfg: S.cfg };
+  }
+  function finish(reason) {
+    if (!S || S.over) return;
+    S.over = true; S.state = 'over';
+    stopTick(); root.clearTimeout(S.autoT); root.clearTimeout(S.cdT);
+    var sum = summarize(reason);
+    var flags = Store.recordSession({ mode: sum.mode, level: sum.level, score: sum.score, correct: sum.correct, total: sum.total, avgMs: sum.avgMs, combo: sum.combo, rank: sum.rank, streak: sum.streak });
+    Store.save();
+    hideFeedback(); Input.hide();
+    RR.Result.show(sum, flags);
+  }
+
+  /* ============================================================ pause / quit */
+  G.pause = function () {
+    if (!S || S.over || S.state === 'paused' || S.state === 'countdown' || S.state === 'idle') return Promise.resolve(null);
+    S.prevState = S.state; S.pausedAt = now(); S.state = 'paused';
+    stopTick(); root.clearTimeout(S.autoT);
+    return UI.dialog({
+      title: 'PAUSE', message: 'ゲームを一時停止しています。', escValue: 'quit', focus: 1,
+      buttons: [{ text: 'メニューへ戻る', value: 'quit', kind: 'danger' }, { text: '再開', value: 'resume', kind: 'primary' }]
+    }).then(function (v) { if (v === 'quit') G.quit(); else G.resume(); return v; });
+  };
+  G.resume = function () {
+    if (!S || S.state !== 'paused') return;
+    var d = now() - S.pausedAt;
+    S.qStart += d; if (S.taEndsAt) S.taEndsAt += d; if (S.taPausedAt) S.taPausedAt += d;
+    S.state = S.prevState;
+    if (S.state === 'flash') { advance(); return; }
+    startTick();
+    if (S.state === 'answering') Input.focus();
+  };
+  G.halt = function () {
+    stopTick();
+    if (S) { root.clearTimeout(S.autoT); root.clearTimeout(S.cdT); S.over = true; }
+    if (UI.isDialogOpen()) UI.closeDialog(null);
+  };
+  G.quit = function (note) {
+    var s = S, msg = typeof note === 'string' ? note : '';
+    G.halt();
+    if (s && s.mode === 'training' && s.total > 0) {
+      Store.recordSession({ mode: 'training', level: s.cfg.level, score: s.score, correct: s.correct, total: s.total, avgMs: 0, combo: s.maxCombo });
+      msg += (msg ? '　' : '') + 'TRAINING 終了　' + s.total + '問中 ' + s.correct + '問 正解　+' + UI.n(s.xp) + ' XP';
+    }
+    Store.save();
+    S = null;
+    Input.hide(); hideFeedback();
+    UI.show('menu');
+    if (msg) UI.toast(msg, 3600);
+  };
+  G.escape = function () {
+    if (!S) return;
+    if (S.state === 'countdown' || S.mode === 'training' || S.over) G.quit(); else G.pause();
+  };
+  G.onHidden = function () { if (S && !S.over && S.mode !== 'training' && S.state === 'answering') G.pause(); };
+
+  /* ================================================================ keyboard */
+  G.onKey = function (e) {
+    if (!S || UI.current !== 'game' || UI.isDialogOpen()) return false;
+    var k = e.key, tag = e.target && e.target.tagName;
+    if (k === 'Escape') { e.preventDefault(); G.escape(); return true; }
+    if (S.state === 'answering') {
+      if (S.qFormat === 'choice' && /^[1-4]$/.test(k) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); Input.choose(Number(k) - 1); return true; }
+      if (Input.isInput()) {
+        if (k === 'Enter' && tag !== 'INPUT' && tag !== 'BUTTON') { e.preventDefault(); Input.submit(); return true; }
+        if (tag === 'BODY' && k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) Input.focus();
+      }
+    } else if (S.state === 'feedback' || S.state === 'flash') {
+      if (k === ' ' || k === 'Enter') { e.preventDefault(); G.next(true); return true; }
+    }
+    return false;
+  };
+
+  G.active = function () { return !!S && !S.over; };
+  G.current = function () { return S; };          // read-only access for tests / debugging
+  RR.Game = G;
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* js/result.js */
+/*! RADIAN RUSH — result.js : result screen */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+  var doc = root.document, UI = RR.UI, Score = RR.Score, Store = RR.Store, Audio = RR.Audio;
+  var R = {};
+  var TITLES = { timeup: 'TIME UP', complete: 'BATTLE COMPLETE', gameover: 'GAME OVER' };
+  var MODES = { timeAttack: 'TIME ATTACK', quickBattle: 'QUICK BATTLE', training: 'TRAINING', endless: 'ENDLESS' };
+  var FORMATS = { choice: '4択', number: '数値入力', fraction: '分数・π入力', mix: 'ミックス' };
+  var $ = UI.$;
+
+  R.show = function (sum, flags) {
+    flags = flags || {};
+    $('res-title').textContent = TITLES[sum.reason] || 'RESULT';
+    $('res-sub').textContent = MODES[sum.mode] + '　難易度 ' + sum.level + '　回答形式 ' + (FORMATS[sum.cfg.format] || '');
+    var rk = $('res-rank');
+    rk.textContent = sum.rank || '–';
+    rk.className = 'rank r-' + (sum.rank || 'none');
+    if (UI.animOn()) UI.restart(rk, 'stamp');
+    $('res-score-k').textContent = sum.mode === 'endless' ? '連続正解' : 'SCORE';
+    $('res-score').textContent = UI.n(sum.mode === 'endless' ? sum.streak : sum.score);
+    $('res-record').hidden = !flags.newBest;
+    $('res-acc').textContent = UI.pct(sum.acc);
+    $('res-avg').textContent = sum.total ? UI.sec(sum.avgMs) : '–';
+    $('res-correct').textContent = sum.correct + '/' + sum.total;
+    $('res-combo').textContent = String(sum.combo);
+    $('res-xp').textContent = '+' + UI.n(sum.xp);
+
+    var p0 = Score.progress(sum.startXp), p1 = Score.progress(sum.endXp);
+    $('res-xpfill').style.width = Math.round(p1.frac * 100) + '%';
+    $('res-level-line').textContent = p1.level > p0.level
+      ? 'LEVEL UP　LV ' + p0.level + ' → LV ' + p1.level
+      : 'LV ' + p1.level + (p1.maxed ? '　最大レベル' : '　次のレベルまで ' + UI.n(p1.need - p1.into) + ' XP');
+
+    var ul = $('res-miss'); ul.textContent = '';
+    sum.misses.slice(0, 10).forEach(function (m) {
+      var li = doc.createElement('li'), q = m.q, yours = m.timeout ? '時間切れ' : (m.given ? 'あなたの回答　' + m.given : '');
+      li.innerHTML = '<span>' + UI.colorize(q.promptHTML) + '</span><span class="arrow" aria-label="答え">→</span><span>' + UI.colorize(q.answerHTML) + '</span>';
+      if (yours) { var s = doc.createElement('small'); s.textContent = yours; li.appendChild(s); }
+      ul.appendChild(li);
+    });
+    if (!sum.misses.length) { var n = doc.createElement('li'); n.className = 'empty-note'; n.style.borderLeftColor = 'var(--ok)'; n.textContent = sum.total ? 'ノーミスです。' : '回答がありません。'; ul.appendChild(n); }
+    var left = Store.get().wrong.length, rb = $('btn-review-miss');
+    rb.hidden = left === 0;
+    rb.textContent = '間違えた問題を復習する（' + left + '問）';
+
+    UI.show('result');
+    Audio.play(flags.newBest ? 'record' : 'finish');
+    var b = $('btn-retry'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  };
+
+  RR.Result = R;
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* js/stats.js */
+/*! RADIAN RUSH — stats.js : learning statistics screen (inline-SVG charts, no libraries)
+ *  Chart colours were checked with the dataviz palette validator on the panel surface (#0a101e).
+ */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+  var doc = root.document, UI = RR.UI, Store = RR.Store, Adaptive = RR.Adaptive, Q = RR.Q;
+  var V = {}, $ = UI.$, tip = null, bound = false;
+  var MODES = { timeAttack: 'TIME ATTACK', quickBattle: 'QUICK BATTLE', training: 'TRAINING', endless: 'ENDLESS' };
+  var DIRS = { d2r: '度数法 → 弧度法', r2d: '弧度法 → 度数法' };
+  var C_LO = [36, 48, 73], C_HI = [255, 66, 87];       // wheel ramp: recessive slate (few misses) → red (many misses), one hue family
+
+  function pct(x) { return Math.round(x * 100) + '%'; }
+  function ratio(e) { return e && e.t ? e.c / e.t : null; }
+  function dMD(ts) { var d = new Date(ts); return (d.getMonth() + 1) + '/' + d.getDate(); }
+  function dMDhm(ts) { var d = new Date(ts); return dMD(ts) + ' ' + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); }
+  function empty(msg) { return '<p class="empty-note">' + UI.esc(msg) + '</p>'; }
+  function svg(w, h, label, body, maxW) {
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '"' + (maxW ? ' style="max-width:' + maxW + 'px"' : '') +
+      ' role="img" aria-label="' + UI.esc(label) + '" focusable="false">' + body + '</svg>';
+  }
+  function cw(id) { return Math.max(250, Math.floor($(id).clientWidth) || 420); }   // real pixel width of a chart box → text stays 1:1
+  function tipOf(lines) { return ' data-tip="' + UI.esc(lines.join('|')) + '"'; }
+  function srTable(caption, head, rows) {
+    return '<table class="sr-only"><caption>' + UI.esc(caption) + '</caption><thead><tr>' + head.map(function (h) { return '<th scope="col">' + UI.esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + UI.esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+  }
+  function nice(max) {
+    var mag = Math.pow(10, Math.floor(Math.log(max) / Math.LN10)), n = max / mag;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag;
+  }
+
+  /* bar with a 4px rounded data end, square at the baseline */
+  function hbarPath(x, y, w, h) {
+    var r = Math.min(4, w / 2, h / 2);
+    return 'M' + x + ' ' + y + 'h' + (w - r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + r + 'v' + (h - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 ' + (-r) + ' ' + r + 'h' + (-(w - r)) + 'z';
+  }
+  function vbarPath(x, y, w, h, roundTop) {
+    var r = roundTop ? Math.min(4, w / 2, h) : 0;
+    return 'M' + x + ' ' + (y + h) + 'V' + (y + r) + (r ? 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + (-r) : '') + 'h' + (w - 2 * r) + (r ? 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + r : '') + 'V' + (y + h) + 'z';
+  }
+
+  /* ----------------------------------------------------- horizontal bars */
+  function hbars(rows, labelW, label, avail) {
+    var barX = labelW + 10, maxW = Math.max(90, Math.min(300, avail - barX - 56)), rowH = 38, bh = 18, top = 6, W = barX + maxW + 56, H = top + rows.length * rowH + 26, g = '<g class="ax">';
+    [0, 0.5, 1].forEach(function (t) {
+      var x = barX + maxW * t;
+      g += '<line x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + (top + rows.length * rowH) + '"/><text x="' + x + '" y="' + (H - 6) + '" text-anchor="middle">' + Math.round(t * 100) + '%</text>';
+    });
+    g += '</g>';
+    rows.forEach(function (r, i) {
+      var y = top + i * rowH + (rowH - bh) / 2, ty = y + bh / 2 + 4;
+      g += '<text class="rowlabel" x="' + labelW + '" y="' + ty + '" text-anchor="end">' + UI.esc(r.label) + '</text>';
+      if (r.value == null) { g += '<text class="rowval dim" x="' + (barX + 8) + '" y="' + ty + '">未回答</text>'; return; }
+      var w = Math.round(maxW * r.value);
+      g += '<g class="mark"' + tipOf(r.tip) + '>' + (w > 0 ? '<path class="bar" d="' + hbarPath(barX, y, w, bh) + '"/>' : '') +
+        '<rect class="hit" x="0" y="' + (y - 8) + '" width="' + W + '" height="' + (bh + 16) + '"/>' +
+        '<text class="rowval" x="' + (barX + w + 8) + '" y="' + ty + '">' + pct(r.value) + '</text></g>';
+    });
+    return svg(W, H, label, g);
+  }
+
+  function levelChart(d, w) {
+    var rows = Q.LEVELS.map(function (lv) {
+      var e = d.byLevel[lv], v = ratio(e);
+      return { label: lv, value: v, tip: v == null ? [lv, '未回答'] : [pct(v), lv + '　' + e.c + '/' + e.t + '問正解'] };
+    });
+    if (rows.every(function (r) { return r.value == null; })) return empty('まだ回答がありません。');
+    return hbars(rows, 74, '難易度別の正答率', w) + srTable('難易度別の正答率', ['難易度', '正答率', '正解/回答'], Q.LEVELS.map(function (lv) {
+      var e = d.byLevel[lv]; return [lv, e ? pct(ratio(e)) : '–', e ? e.c + '/' + e.t : '0/0'];
+    }));
+  }
+  function dirChart(d, w) {
+    var rows = ['d2r', 'r2d'].map(function (k) {
+      var e = d.byDir[k], v = ratio(e);
+      return { label: DIRS[k], value: v, tip: v == null ? [DIRS[k], '未回答'] : [pct(v), DIRS[k] + '　' + e.c + '/' + e.t + '問正解　平均 ' + (e.ms / e.t / 1000).toFixed(1) + '秒'] };
+    });
+    if (rows.every(function (r) { return r.value == null; })) return empty('まだ回答がありません。');
+    return hbars(rows, 112, '変換方向別の正答率', w) + srTable('変換方向別の正答率', ['方向', '正答率', '正解/回答'], ['d2r', 'r2d'].map(function (k) {
+      var e = d.byDir[k]; return [DIRS[k], e ? pct(ratio(e)) : '–', e ? e.c + '/' + e.t : '0/0'];
+    }));
+  }
+
+  /* ------------------------------------------------------------- trend */
+  function trendChart(d, w) {
+    var pts = d.history.filter(function (h) { return h.total > 0; }).slice(-30), n = pts.length;
+    if (!n) return empty('まだプレイ記録がありません。');
+    var W = w, H = 232, L = 44, R = 46, T = 22, B = 36, pw = W - L - R, ph = H - T - B;
+    function X(i) { return n === 1 ? L + pw / 2 : L + pw * i / (n - 1); }
+    function Y(v) { return T + ph * (1 - v); }
+    var g = '<g class="ax"><text x="4" y="12" class="axtitle">正答率（%）</text>';
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (t) { g += '<line x1="' + L + '" y1="' + Y(t) + '" x2="' + (W - R) + '" y2="' + Y(t) + '"/><text x="' + (L - 8) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + Math.round(t * 100) + '</text>'; });
+    var marks = n === 1 ? [0] : (n < 4 ? [0, n - 1] : [0, Math.round((n - 1) / 2), n - 1]);
+    marks.forEach(function (i) { g += '<text x="' + X(i) + '" y="' + (H - 12) + '" text-anchor="' + (i === 0 && n > 1 ? 'start' : (i === n - 1 && n > 1 ? 'end' : 'middle')) + '">' + dMD(pts[i].ts) + '</text>'; });
+    g += '</g>';
+    var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.acc).toFixed(1); }).join('');
+    if (n > 1) g += '<path class="area" d="' + line + 'L' + X(n - 1).toFixed(1) + ' ' + Y(0) + 'L' + X(0).toFixed(1) + ' ' + Y(0) + 'Z"/><path class="line" d="' + line + '"/>';
+    var band = n === 1 ? 60 : pw / (n - 1);
+    pts.forEach(function (p, i) {
+      g += '<g class="pt"' + tipOf([pct(p.acc), dMDhm(p.ts) + '　' + (MODES[p.mode] || p.mode) + '　' + p.level + '　' + p.correct + '/' + p.total + '問' + (p.score ? '　スコア ' + UI.n(p.score) : '')]) + '>' +
+        '<rect class="hit" x="' + (X(i) - band / 2).toFixed(1) + '" y="' + T + '" width="' + band.toFixed(1) + '" height="' + ph + '"/>' +
+        '<line class="xhair" x1="' + X(i).toFixed(1) + '" y1="' + T + '" x2="' + X(i).toFixed(1) + '" y2="' + (T + ph) + '"/>' +
+        '<circle class="dot" cx="' + X(i).toFixed(1) + '" cy="' + Y(p.acc).toFixed(1) + '" r="4"/></g>';
+    });
+    var last = pts[n - 1];
+    g += '<text class="endlabel" x="' + (X(n - 1) + 10).toFixed(1) + '" y="' + (Y(last.acc) + 4).toFixed(1) + '">' + pct(last.acc) + '</text>';
+    return svg(W, H, '直近プレイの正答率の推移', g) + srTable('直近プレイの正答率', ['日時', 'モード', '難易度', '正答率', 'スコア'], pts.map(function (p) {
+      return [dMDhm(p.ts), MODES[p.mode] || p.mode, p.level, pct(p.acc), String(p.score)];
+    }));
+  }
+
+  /* ------------------------------------------------- 15° wedge wheel */
+  function mix(a, b, t) { return a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }); }
+  /* error-rate ramp: one hue family, recessive → vivid. Few answers are pulled toward the overall rate so one slip doesn't paint a wedge red. */
+  function errColor(err) { return 'rgb(' + mix(C_LO, C_HI, Math.min(1, err / 0.5)).join(',') + ')'; }
+  function wheelChart(d) {
+    var cx = 140, cy = 140, Ro = 100, Ri = 56, g = '', worst = null, rows = [], sumT = 0, sumC = 0, i, e;
+    function P(a, r) { var t = a * Math.PI / 180; return (cx + r * Math.cos(t)).toFixed(2) + ' ' + (cy - r * Math.sin(t)).toFixed(2); }
+    for (i = 0; i < 24; i++) { e = d.byBin[String(i)]; if (e) { sumT += e.t; sumC += e.c; } }
+    if (!sumT) return empty('まだ回答がありません。');
+    var prior = 1 - sumC / sumT;
+    for (i = 0; i < 24; i++) {
+      e = d.byBin[String(i)];
+      var a0 = i * 15 + 0.7, a1 = (i + 1) * 15 - 0.7, v = ratio(e), lab = (i * 15) + '°〜' + ((i + 1) * 15) + '°';
+      var path = 'M' + P(a0, Ro) + 'A' + Ro + ' ' + Ro + ' 0 0 0 ' + P(a1, Ro) + 'L' + P(a1, Ri) + 'A' + Ri + ' ' + Ri + ' 0 0 1 ' + P(a0, Ri) + 'Z';
+      if (v == null) g += '<path class="wedge none" d="' + path + '"' + tipOf([lab, '未回答']) + '/>';
+      else {
+        var err = (e.t - e.c + 2 * prior) / (e.t + 2);
+        g += '<path class="wedge" style="fill:' + errColor(err) + '" d="' + path + '"' + tipOf([pct(v), lab + '　' + e.c + '/' + e.t + '問正解']) + '/>';
+        if (e.t >= 2 && v < 0.8 && (!worst || err > worst.err)) worst = { err: err, v: v, lab: lab, e: e };
+      }
+      rows.push([lab, v == null ? '–' : pct(v), e ? e.c + '/' + e.t : '0/0']);
+    }
+    g += '<g class="ax"><text x="' + (cx + Ro + 8) + '" y="' + (cy + 4) + '">0°</text><text x="' + cx + '" y="' + (cy - Ro - 8) + '" text-anchor="middle">90°</text>' +
+      '<text x="' + (cx - Ro - 8) + '" y="' + (cy + 4) + '" text-anchor="end">180°</text><text x="' + cx + '" y="' + (cy + Ro + 18) + '" text-anchor="middle">270°</text></g>';
+    var cap = worst
+      ? '最も苦手な角度は ' + worst.lab + '（正答率 ' + pct(worst.v) + '、' + worst.e.t + '問）です。'
+      : '角度による大きな偏りはまだ見つかっていません。';
+    return svg(300, 288, '15度ごとのミスの多さを示す円形チャート', '<g transform="translate(10 0)">' + g + '</g>', 300) +
+      '<div class="legend wheel-legend"><span>ミス少</span><i class="grad"></i><span>ミス多</span><i class="sw none"></i><span>未回答</span></div><p class="chart-note">' + UI.esc(cap) + '</p>' +
+      srTable('15度ごとの正答率', ['角度', '正答率', '正解/回答'], rows);
+  }
+
+  /* ------------------------------------------------------------- daily */
+  function dailyChart(d, w) {
+    var days = [], i;
+    for (i = 13; i >= 0; i--) {
+      var dt = new Date(); dt.setDate(dt.getDate() - i);
+      var e = d.daily[Store.today(dt.getTime())];
+      days.push({ label: (dt.getMonth() + 1) + '/' + dt.getDate(), t: e ? e.t : 0, c: e ? e.c : 0, today: i === 0 });
+    }
+    var max = Math.max.apply(null, days.map(function (x) { return x.t; }));
+    if (!max) return empty('直近14日間の回答はまだありません。');
+    var top = nice(max), W = w, H = 214, L = 40, R = 10, T = 14, B = 38, pw = W - L - R, ph = H - T - B, slot = pw / 14, bw = Math.max(6, Math.min(22, slot - 6));
+    function Y(v) { return T + ph * (1 - v / top); }
+    var g = '<g class="ax">';
+    [0, top / 2, top].filter(function (t) { return t === Math.round(t); }).forEach(function (t) { g += '<line x1="' + L + '" y1="' + Y(t) + '" x2="' + (W - R) + '" y2="' + Y(t) + '"/><text x="' + (L - 8) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + t + '</text>'; });
+    days.forEach(function (x, k) { if (k % 2 === 1 || x.today) g += '<text x="' + (L + slot * (k + 0.5)).toFixed(1) + '" y="' + (H - 14) + '" text-anchor="middle">' + (x.today ? '今日' : x.label) + '</text>'; });
+    g += '</g>';
+    days.forEach(function (x, k) {
+      var cxm = L + slot * (k + 0.5), bx = cxm - bw / 2, wrong = x.t - x.c, hc = Math.max(x.c ? 2 : 0, ph * x.c / top), hw = Math.max(wrong ? 2 : 0, ph * wrong / top);
+      g += '<g class="mark"' + tipOf([x.t + '問', x.label + '　正解 ' + x.c + '　不正解 ' + wrong + (x.t ? '（' + pct(x.c / x.t) + '）' : '')]) + '>';
+      if (hc) g += '<path class="col-ok" d="' + vbarPath(bx, T + ph - hc, bw, hc, !wrong) + '"/>';
+      if (hw) g += '<path class="col-ng" d="' + vbarPath(bx, T + ph - hc - hw - (hc ? 2 : 0), bw, hw, true) + '"/>';
+      g += '<rect class="hit" x="' + (cxm - slot / 2).toFixed(1) + '" y="' + T + '" width="' + slot.toFixed(1) + '" height="' + ph + '"/></g>';
+    });
+    return '<div class="legend"><i class="sw ok"></i><span>正解</span><i class="sw ng"></i><span>不正解</span></div>' + svg(W, H, '直近14日間の回答数', g) +
+      srTable('直近14日間の回答数', ['日付', '回答数', '正解', '不正解'], days.map(function (x) { return [x.label, String(x.t), String(x.c), String(x.t - x.c)]; }));
+  }
+
+  /* ------------------------------------------------------ weak points */
+  function weakHTML(d) {
+    if (!d.profile.totalQuestions) return empty('まだデータがありません。プレイすると、苦手な方向や形がここに表示されます。');
+    var ins = Adaptive.insights(d), h = '';
+    h += ins.dir
+      ? '<p class="insight">' + DIRS[ins.dir.weak] + ' の正答率が低めです（' + pct(ins.dir.weakAcc) + '。逆方向は ' + pct(ins.dir.otherAcc) + '）。方向をランダムにしたときは、こちらを多めに出題します。</p>'
+      : '<p class="insight">変換方向による大きな差はありません。</p>';
+    if (ins.forms.length) {
+      h += '<ul class="weak-list">' + ins.forms.map(function (f) {
+        return '<li><b>' + UI.colorize(UI.esc(f.text)) + '</b><span>' + (f.composite ? '合成問題　' : '') + DIRS[f.dir] + '</span><span class="muted">正答率 ' + pct(f.c / f.t) + '（' + f.c + '/' + f.t + '）</span></li>';
+      }).join('') + '</ul>';
+    } else h += '<p class="muted">繰り返し間違えている形はまだありません。</p>';
+    if (ins.denoms.length) {
+      h += '<p class="insight" style="margin-top:12px">分母ごとの傾向</p><ul class="weak-list">' + ins.denoms.map(function (x) {
+        return '<li><b>' + UI.colorize(x.denom === 1 ? 'π' : 'π/' + x.denom) + '</b><span>分母 ' + x.denom + ' の形</span><span class="muted">正答率 ' + pct(x.c / x.t) + '（' + x.c + '/' + x.t + '）</span></li>';
+      }).join('') + '</ul>';
+    }
+    return h;
+  }
+  function wrongHTML(d) {
+    var list = d.wrong.slice().sort(function (a, b) { return b.last - a.last; }).slice(0, 12);
+    if (!list.length) return empty('間違えた問題はありません。');
+    var h = '<ul class="miss-list">' + list.map(function (w) {
+      var q; try { q = Q.fromSpec(w.spec); } catch (e) { return ''; }
+      return '<li><span>' + UI.colorize(q.promptHTML) + '</span><span class="arrow" aria-label="答え">→</span><span>' + UI.colorize(q.answerHTML) + '</span><small>誤答 ' + w.n + '回　最後に間違えた日 ' + dMD(w.last) + (w.fix ? '　あと1回正解で克服' : '') + '</small></li>';
+    }).join('') + '</ul>';
+    return h + (d.wrong.length > 12 ? '<p class="muted" style="margin-top:8px">ほか ' + (d.wrong.length - 12) + '問</p>' : '');
+  }
+
+  /* ---------------------------------------------------------- tooltip */
+  function ensureTip() {
+    if (tip) return tip;
+    tip = doc.createElement('div'); tip.className = 'chart-tip'; tip.hidden = true;
+    tip.innerHTML = '<div class="tip-v"></div><div class="tip-l"></div>';
+    doc.body.appendChild(tip);
+    return tip;
+  }
+  function onPoint(e) {
+    var t = e.target.closest ? e.target.closest('[data-tip]') : null, el = ensureTip();
+    if (!t) { el.hidden = true; return; }
+    var parts = t.getAttribute('data-tip').split('|');
+    el.firstChild.textContent = parts[0]; el.lastChild.textContent = parts[1] || '';
+    el.hidden = false;
+    var w = el.offsetWidth, h = el.offsetHeight, x = Math.min(e.clientX + 14, root.innerWidth - w - 8), y = e.clientY + 18;
+    if (y + h > root.innerHeight - 8) y = e.clientY - h - 12;
+    el.style.left = Math.max(8, x) + 'px'; el.style.top = Math.max(8, y) + 'px';
+  }
+  function bindTips() {
+    if (bound) return; bound = true;
+    var scr = $('screen-stats');
+    scr.addEventListener('pointermove', onPoint); scr.addEventListener('pointerdown', onPoint);
+    scr.addEventListener('pointerleave', function () { ensureTip().hidden = true; });
+    root.addEventListener('scroll', function () { if (tip) tip.hidden = true; }, true);
+    doc.addEventListener('keydown', function () { if (tip) tip.hidden = true; });
+  }
+
+  /* ------------------------------------------------------------ render */
+  V.render = function () {
+    var d = Store.get(), p = d.profile, acc = p.totalQuestions ? p.totalCorrect / p.totalQuestions : null;
+    var kpis = [
+      ['累計プレイ回数', UI.n(p.totalPlays)], ['総問題数', UI.n(p.totalQuestions)], ['総正解数', UI.n(p.totalCorrect)],
+      ['正答率', acc == null ? '–' : pct(acc)], ['平均回答時間', p.totalQuestions ? (p.totalTimeMs / p.totalQuestions / 1000).toFixed(1) + '秒' : '–'], ['最高COMBO', UI.n(p.bestCombo)]
+    ];
+    $('stats-kpis').innerHTML = '<dl class="kpi-grid">' + kpis.map(function (k) { return '<div class="kpi"><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>'; }).join('') + '</dl>';
+    $('chart-level').innerHTML = levelChart(d, cw('chart-level'));
+    $('chart-dir').innerHTML = dirChart(d, cw('chart-dir'));
+    $('chart-trend').innerHTML = trendChart(d, cw('chart-trend'));
+    $('chart-wheel').innerHTML = wheelChart(d);
+    $('chart-daily').innerHTML = dailyChart(d, cw('chart-daily'));
+    $('stats-weak').innerHTML = weakHTML(d);
+    $('stats-wrong').innerHTML = wrongHTML(d);
+    $('btn-train-wrong').parentNode.hidden = !d.wrong.length;
+    if (tip) tip.hidden = true;
+    bindTips();
+  };
+
+  // charts are drawn at their real pixel width, so redraw when the box changes (rotation, window resize)
+  var lastW = 0, rt = null;
+  root.addEventListener('resize', function () {
+    if (UI.current !== 'stats') return;
+    clearTimeout(rt);
+    rt = setTimeout(function () { var w = root.innerWidth; if (w !== lastW) { lastW = w; V.render(); } }, 120);
+  });
+  lastW = root.innerWidth;
+
+  RR.StatsView = V;
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* js/settings.js */
+/*! RADIAN RUSH — settings.js : settings screen (sound / animation / time limit / defaults / data reset) */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+  var UI = RR.UI, Store = RR.Store, Audio = RR.Audio;
+  var Settings = {}, bound = false;
+  var $ = UI.$;
+
+  /** push the stored settings into the live subsystems */
+  Settings.apply = function () {
+    var s = Store.get().settings;
+    Audio.setEnabled(s.sound); Audio.setVolume(s.volume);
+    UI.setAnim(s.anim);
+    var b = $('btn-sound');
+    if (b) { b.textContent = s.sound ? 'SE ON' : 'SE OFF'; b.setAttribute('aria-pressed', String(!!s.sound)); }
+  };
+
+  Settings.render = function () {
+    var s = Store.get().settings;
+    $('set-sound').checked = !!s.sound;
+    $('set-volume').value = String(Math.round(s.volume * 100));
+    $('set-volume').disabled = !s.sound;
+    $('set-anim').checked = !!s.anim;
+    $('set-timelimit').value = String(s.timeLimit || 0);
+    UI.setChip(UI.qs('[data-group="set-level"]'), s.difficulty);
+    UI.setChip(UI.qs('[data-group="set-format"]'), s.format);
+    $('storage-status').textContent = Store.isPersistent()
+      ? '学習データはこのブラウザの LocalStorage に保存されます。'
+      : 'このブラウザでは LocalStorage を使えないため、データはタブを閉じるまでしか残りません。';
+  };
+
+  function change(fn) { fn(Store.get().settings); Store.save(); Settings.apply(); }
+
+  Settings.toggleSound = function () {
+    change(function (s) { s.sound = !s.sound; });
+    if ($('set-sound')) $('set-sound').checked = Store.get().settings.sound;
+    Audio.play('select');
+  };
+
+  Settings.init = function () {
+    if (bound) return; bound = true;
+    $('set-sound').addEventListener('change', function (e) { change(function (s) { s.sound = e.target.checked; }); $('set-volume').disabled = !e.target.checked; Audio.play('select'); });
+    $('set-volume').addEventListener('input', function (e) { change(function (s) { s.volume = Number(e.target.value) / 100; }); });
+    $('set-volume').addEventListener('change', function () { Audio.play('correct', 1); });
+    $('set-anim').addEventListener('change', function (e) { change(function (s) { s.anim = e.target.checked; }); });
+    $('set-timelimit').addEventListener('change', function (e) { change(function (s) { s.timeLimit = Number(e.target.value) || 0; }); Audio.play('click'); });
+    UI.bindChips(UI.qs('[data-group="set-level"]'), function (v) { change(function (s) { s.difficulty = v; }); Audio.play('click'); });
+    UI.bindChips(UI.qs('[data-group="set-format"]'), function (v) { change(function (s) { s.format = v; }); Audio.play('click'); });
+    $('btn-reset').addEventListener('click', function () {
+      UI.confirm({
+        title: 'データを初期化しますか？',
+        message: '経験値・レベル・統計・記録・間違えた問題をすべて消去します。この操作は元に戻せません。設定は残ります。',
+        okText: '消去する', cancelText: 'キャンセル', danger: true
+      }).then(function (yes) {
+        if (!yes) return;
+        Store.reset(); Settings.render();
+        if (RR.App) RR.App.refreshMenu();
+        UI.toast('学習データを初期化しました');
+      });
+    });
+  };
+
+  RR.Settings = Settings;
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* js/app.js */
+/*! RADIAN RUSH — app.js : boot, menu, mode setup, global navigation and keys */
+(function (root) {
+  'use strict';
+  var RR = root.RR = root.RR || {};
+  var doc = root.document, UI = RR.UI, Store = RR.Store, Score = RR.Score, Audio = RR.Audio, Game = RR.Game;
+  var App = {}, $ = UI.$;
+  var setup = { mode: 'timeAttack', level: 'EASY', dir: 'random', format: 'choice' };
+
+  var MODE_INFO = {
+    timeAttack: { name: 'TIME ATTACK', desc: '制限時間は60秒。正解するたびにスコアが入り、連続正解でCOMBOボーナス、速く答えるとTIME BONUSが付きます。' },
+    quickBattle: { name: 'QUICK BATTLE', desc: '10問勝負。回答のたびに結果が出て、最後に正答率と平均回答時間で評価します。' },
+    training: { name: 'TRAINING', desc: '時間制限なし。正解のあとも解説を表示します。ミスした問題は数問後にもう一度出ます。' },
+    endless: { name: 'ENDLESS', desc: 'ミスするまで続きます。正解数に応じて難易度が EASY から CHAOS まで上がります。' }
+  };
+  var LEVEL_HINT = {
+    EASY: '0°　30°　45°　60°　90°　180°　270°　360°',
+    NORMAL: '120°　135°　150°　210°　225°　240°　300°　315°',
+    HARD: '15°　75°　105°　165°　195°　255°　285°　345°',
+    EXTREME: '0°〜360°の半端な角度。約分が必要な分数も出ます。',
+    CHAOS: '小数の角度、360°超、負の角、合成問題が混ざります。',
+    MIX: '成績に合わせて難易度を自動で調整します。'
+  };
+
+  /* ---------------------------------------------------------------- menu */
+  App.refreshMenu = function () {
+    var d = Store.get(), p = d.profile, pr = Score.progress(p.xp), r = d.records;
+    $('menu-level').textContent = String(pr.level);
+    $('menu-title').textContent = Score.title(pr.level);
+    $('menu-xpfill').style.width = Math.round(pr.frac * 100) + '%';
+    $('menu-xpbar').setAttribute('aria-valuenow', String(Math.round(pr.frac * 100)));
+    $('menu-xp-into').textContent = pr.maxed ? 'MAX' : UI.n(pr.into);
+    $('menu-xp-need').textContent = pr.maxed ? 'MAX' : UI.n(pr.need);
+    $('menu-xp').textContent = UI.n(p.xp);
+    $('menu-correct').textContent = UI.n(p.totalCorrect);
+    $('menu-combo').textContent = UI.n(p.bestCombo);
+    $('best-timeAttack').textContent = r.timeAttack.best ? 'BEST ' + UI.n(r.timeAttack.best) : '';
+    $('best-quickBattle').textContent = r.quickBattle.plays ? 'BEST ' + UI.n(r.quickBattle.bestScore) : '';
+    $('best-training').textContent = r.training.answered ? UI.n(r.training.answered) + '問 練習' : '';
+    $('best-endless').textContent = r.endless.bestStreak ? 'BEST ' + r.endless.bestStreak + '連続' : '';
+  };
+
+  /* --------------------------------------------------------------- setup */
+  function bestLine(mode) {
+    var r = Store.get().records;
+    if (mode === 'timeAttack') return r.timeAttack.plays ? '自己ベスト ' + UI.n(r.timeAttack.best) + '　最高COMBO ' + r.timeAttack.bestCombo : '';
+    if (mode === 'quickBattle') return r.quickBattle.plays ? '自己ベスト ' + UI.n(r.quickBattle.bestScore) + '　最高正答率 ' + UI.pct(r.quickBattle.bestAcc) : '';
+    if (mode === 'endless') return r.endless.plays ? '最高記録 ' + r.endless.bestStreak + ' 連続正解' : '';
+    return r.training.answered ? '練習した問題 ' + UI.n(r.training.answered) + '問' : '';
+  }
+  function updateSetupInfo() {
+    $('level-hint').textContent = LEVEL_HINT[setup.level] || '';
+    $('review-count').textContent = String(Store.get().wrong.length);
+    $('setup-best').textContent = bestLine(setup.mode);
+  }
+  App.openSetup = function (mode) {
+    var st = Store.get().settings;
+    setup.mode = mode; setup.level = st.difficulty; setup.format = st.format; setup.dir = 'random';
+    $('setup-title').textContent = MODE_INFO[mode].name;
+    $('setup-desc').textContent = MODE_INFO[mode].desc;
+    $('grp-level').hidden = mode === 'endless';
+    $('grp-training').hidden = mode !== 'training';
+    UI.setChip($('grp-level'), setup.level); UI.setChip($('grp-dir'), setup.dir); UI.setChip($('grp-format'), setup.format);
+    $('opt-requeue').checked = true;
+    updateSetupInfo();
+    UI.show('setup');
+  };
+  function startFromSetup() {
+    Audio.play('start');
+    Game.start({
+      mode: setup.mode, level: setup.mode === 'endless' ? 'MIX' : setup.level, dir: setup.dir, format: setup.format,
+      requeue: $('opt-requeue').checked, review: false
+    });
+  }
+  App.startReview = function () {
+    if (!Store.get().wrong.length) { UI.toast('間違えた問題はまだありません。'); return; }
+    var st = Store.get().settings;
+    Audio.play('start');
+    Game.start({ mode: 'training', level: 'MIX', dir: 'random', format: setup.mode === 'training' ? setup.format : st.format, requeue: false, review: true });
+  };
+
+  /* ---------------------------------------------------------------- boot */
+  function bindEvents() {
+    UI.bindChips($('grp-level'), function (v) { setup.level = v; updateSetupInfo(); Audio.play('click'); });
+    UI.bindChips($('grp-dir'), function (v) { setup.dir = v; Audio.play('click'); });
+    UI.bindChips($('grp-format'), function (v) { setup.format = v; Audio.play('click'); });
+    $('btn-start').addEventListener('click', startFromSetup);
+    $('btn-review').addEventListener('click', App.startReview);
+    $('btn-train-wrong').addEventListener('click', App.startReview);
+    $('btn-review-miss').addEventListener('click', App.startReview);
+    $('btn-retry').addEventListener('click', function () { Audio.play('start'); Game.start(Game.lastCfg); });
+    $('btn-next').addEventListener('click', function () { Game.next(true); });
+    $('btn-quit').addEventListener('click', function () { Game.escape(); });
+    $('btn-sound').addEventListener('click', function () { RR.Settings.toggleSound(); });
+
+    doc.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target : null; if (!t) return;
+      var go = t.closest('[data-go]');
+      if (go) { Audio.play('click'); UI.show(go.getAttribute('data-go')); return; }
+      var mode = t.closest('[data-mode]');
+      if (mode) { Audio.play('select'); App.openSetup(mode.getAttribute('data-mode')); }
+    });
+    doc.addEventListener('pointerdown', function () { Audio.unlock(); }, { passive: true });
+    doc.addEventListener('keydown', function (e) {
+      Audio.unlock();
+      if (UI.isDialogOpen()) return;
+      if (UI.current === 'game') { Game.onKey(e); return; }
+      if (e.key === 'Escape' && UI.current !== 'menu') { e.preventDefault(); Audio.play('click'); UI.show('menu'); return; }
+      if (e.key === 'Enter' && UI.current === 'setup' && e.target === doc.body) { e.preventDefault(); startFromSetup(); }
+    });
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden) { Game.onHidden(); Store.save(); } });
+    root.addEventListener('pagehide', function () { Store.save(); });
+    root.addEventListener('beforeunload', function () { Store.save(); });
+  }
+
+  App.boot = function () {
+    Store.init();
+    var s = Store.get().settings;
+    if (Store.isFresh() && root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) { s.anim = false; Store.save(); }
+    RR.Settings.init();
+    RR.Settings.apply();
+    RR.Input.init();
+    UI.onShow('menu', App.refreshMenu);
+    UI.onShow('stats', function () { if (RR.StatsView) RR.StatsView.render(); });
+    UI.onShow('settings', RR.Settings.render);
+    bindEvents();
+    UI.show('menu');
+  };
+
+  RR.App = App;
+  if (typeof module !== 'undefined' && module.exports) module.exports = RR;
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', App.boot); else App.boot();
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+</body>
+</html>
